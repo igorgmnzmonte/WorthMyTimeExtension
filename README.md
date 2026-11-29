@@ -9,6 +9,21 @@
 
 A extensão do [WorthMyTime](https://github.com/igorgmnzmonte/WorthMyTime) coloca uma etiqueta ao lado de cada preço enquanto você navega na Amazon, no Mercado Livre, na Shopee e no AliExpress: quanto tempo de trabalho você precisa para pagar aquilo. A conta, o perfil e o visual são os mesmos do site.
 
+![Etiquetas de tempo de trabalho ao lado dos preços de três produtos](docs/etiquetas.png)
+
+<p align="center"><img src="docs/popup.png" width="340" alt="Popup com a calculadora rápida: R$ 1.200 custam 8,6 dias de trabalho, 40% do salário do mês; abaixo, o perfil com salário, escala, horas por dia e unidade"></p>
+
+---
+
+## 🆕 Novidades da 2.0
+
+- **As etiquetas usam o seu perfil.** Na 1.1, elas calculavam com um salário fixo de R$ 3.000, independentemente do que você preenchia no popup.
+- **Mesma conta do site.** As escalas passaram a usar 30 ÷ 7 × dias trabalhados (21,4 dias na 5x2, em vez de 22).
+- **Preço certo.** A Amazon deixou de calcular em cima do preço riscado, e o Mercado Livre ignora o valor das parcelas.
+- **Mais leve.** Em vez de varrer a página a cada 1,5 segundo, a extensão só lê o que mudou.
+- **Popup novo** com a identidade do site, unidade automática (minutos, horas, dias ou meses) e a chave "Nas lojas".
+- **Suas configurações da 1.1 são mantidas** e convertidas sozinhas.
+
 ---
 
 ## ✨ O que ela faz
@@ -72,6 +87,7 @@ popup/               o perfil e a calculadora rápida
 fonts/               Gabarito, Figtree e DM Mono, empacotadas com a extensão
 icons/               o ícone, igual ao favicon do site
 tests/               testes do núcleo de cálculo
+docs/                imagens do README
 ```
 
 ## 🧩 Como adicionar uma loja
