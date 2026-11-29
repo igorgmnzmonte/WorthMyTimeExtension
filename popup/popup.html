@@ -1,74 +1,80 @@
 <!DOCTYPE html>
-<html lang="pt-br">
+<html lang="pt-BR">
 <head>
-    <meta charset="UTF-8">
-    <link rel="stylesheet" href="popup.css">
-    <title>WorthMyTime</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WorthMyTime</title>
+  <link rel="stylesheet" href="popup.css">
 </head>
 <body>
-    <h2>WorthMyTime</h2>
-    
-    <div class="row">
-        <div class="col" style="flex: 1;">
-            <label>Moeda</label>
-            <select id="currency">
-                <option value="R$">BRL</option>
-                <option value="$">USD</option>
-                <option value="€">EUR</option>
-            </select>
-        </div>
-        <div class="col" style="flex: 1.5;">
-            <label>Exibir nas lojas em</label>
-            <select id="timeFormat">
-                <option value="auto">Auto</option>
-                <option value="minutes">Minutos</option>
-                <option value="hours">Horas</option>
-                <option value="days">Dias</option>
-            </select>
-        </div>
-    </div>
+  <header class="top">
+    <h1 class="brand"><img src="../icons/icon.svg" alt="" width="22" height="22">WorthMyTime</h1>
+    <label class="switch" title="Mostrar o tempo de trabalho ao lado dos preços na Amazon, Mercado Livre, Shopee e AliExpress">
+      <span>Nas lojas</span>
+      <input type="checkbox" id="enabled" role="switch" checked>
+      <span class="switch__track" aria-hidden="true"></span>
+    </label>
+  </header>
 
-    <div class="row">
-        <div class="col" style="flex: 1.5;">
-            <label id="labelSalary">Meus Ganhos (R$)</label>
-            <input type="number" id="salary" placeholder="Ex: 3500">
+  <main>
+    <section class="calc" aria-labelledby="calc-h">
+      <label class="calc__label" id="calc-h" for="price">Quanto custa em tempo?</label>
+      <div class="money">
+        <span class="money__sym" aria-hidden="true">R$</span>
+        <input id="price" type="text" inputmode="decimal" autocomplete="off" placeholder="Digite um preço" aria-describedby="result-line">
+      </div>
+      <div class="result" aria-live="polite">
+        <p class="result__time" id="result-time">—</p>
+        <p class="result__line" id="result-line">Digite um preço para ver quanto trabalho ele custa.</p>
+        <div class="share" id="share" hidden>
+          <div class="share__bar"><span id="share-fill"></span></div>
+          <p class="share__text" id="share-text"></p>
         </div>
-        <div class="col" style="flex: 1;">
-            <label>Período</label>
-            <select id="salaryType">
-                <option value="monthly">Por Mês</option>
-                <option value="daily">Por Dia</option>
-                <option value="hourly">Por Hora</option>
-            </select>
+      </div>
+    </section>
+
+    <section class="profile" aria-labelledby="profile-h">
+      <div class="profile__head">
+        <h2 id="profile-h">Seu perfil</h2>
+        <span class="chip" id="rate">R$ 17,50 / hora</span>
+      </div>
+      <div class="fields">
+        <div class="field field--full">
+          <label for="salary">Salário mensal líquido (R$)</label>
+          <input id="salary" type="number" inputmode="decimal" min="0" step="50" placeholder="3000">
         </div>
-    </div>
-
-    <div class="row">
-        <div class="col" style="flex: 1.5;">
-            <label>Escala</label>
-            <select id="workScale">
-                <option value="5x2">5x2</option>
-                <option value="6x1">6x1</option>
-                <option value="12x36">12x36</option>
-                <option value="custom">Outra</option>
-            </select>
+        <div class="field">
+          <label for="scale">Escala</label>
+          <select id="scale">
+            <option value="5x2">5x2, cinco dias</option>
+            <option value="6x1">6x1, seis dias</option>
+            <option value="12x36">12x36, plantões</option>
+          </select>
         </div>
-        <div class="col" style="flex: 1;">
-            <label id="labelTimeInput">Hrs/dia</label>
-            <input type="number" id="timeInput" placeholder="8" value="8">
+        <div class="field">
+          <label for="hours">Horas por dia</label>
+          <input id="hours" type="number" inputmode="decimal" min="1" max="24" step="0.5" placeholder="8">
         </div>
-    </div>
+        <div class="field field--full">
+          <span class="field__label" id="unit-l">Mostrar o tempo em</span>
+          <div class="seg" role="radiogroup" aria-labelledby="unit-l">
+            <button type="button" role="radio" data-unit="auto" title="Minutos, horas, dias ou meses, o que for mais legível">Auto</button>
+            <button type="button" role="radio" data-unit="horas">Horas</button>
+            <button type="button" role="radio" data-unit="dias">Dias</button>
+            <button type="button" role="radio" data-unit="meses">Meses</button>
+          </div>
+        </div>
+      </div>
+      <p class="note" id="note">171 horas de trabalho por mês na escala 5x2.</p>
+    </section>
+  </main>
 
-    <div class="input-group">
-        <label id="labelPrice">Teste um Preço (R$)</label>
-        <input type="number" id="productPrice" placeholder="Ex: 1200">
-    </div>
+  <footer class="foot">
+    <a href="https://igorgmnzmonte.github.io/WorthMyTime/" target="_blank" rel="noopener">Simular parcelas e assinaturas no site</a>
+  </footer>
 
-    <div id="resultArea" class="result">
-        <div id="timeText"></div>
-        <span class="sub-text" id="days-info">do seu tempo</span>
-    </div>
-
-    <script src="popup.js"></script>
+  <script src="../scripts/core.js"></script>
+  <script src="../scripts/storage.js"></script>
+  <script src="popup.js"></script>
 </body>
 </html>
