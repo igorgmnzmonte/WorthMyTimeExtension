@@ -1,73 +1,119 @@
-// scripts/content.js
+/* WorthMyTime: coloca a etiqueta de tempo de trabalho ao lado de cada preço.
+   Lê o perfil salvo pelo popup e reage na hora quando ele muda. Em vez de varrer a página a cada
+   intervalo, observa as mudanças do DOM e faz uma leitura agrupada logo depois delas. */
+(function () {
+  'use strict';
+  const WMT = globalThis.WMT;
+  const site = WMT.siteFor(location.hostname);
+  if (!site) return;
 
-function processPrices() {
-    const currentUrl = window.location.href;
+  const DEBOUNCE_MS = 300;
+  const badges = new Map(); // anchor → etiqueta
+  let profile = null;
 
-    // --- LÓGICA AMAZON ---
-    if (currentUrl.includes("amazon.com.br")) {
-        document.querySelectorAll('.a-price').forEach(container => {
-            if (container.nextElementSibling?.classList.contains('wmt-time-display')) return;
-            const whole = container.querySelector('.a-price-whole');
-            if (whole) {
-                const price = parseFloat(whole.innerText.replace(/\./g, '').replace(',', '.'));
-                if (price > 0) container.insertAdjacentElement('afterend', createTimeDisplay(formatTime(price)));
-            }
-        });
-    } 
-    
-    // --- LÓGICA MERCADO LIVRE ---
-    else if (currentUrl.includes("mercadolivre.com.br")) {
-        document.querySelectorAll('.ui-search-price__second-line, .poly-price__current').forEach(container => {
-            if (container.querySelector('.wmt-time-display')) return;
-            const fraction = container.querySelector('.andes-money-amount__fraction');
-            if (fraction) {
-                const price = parseFloat(fraction.innerText.replace(/\./g, ''));
-                if (price > 0) container.appendChild(createTimeDisplay(formatTime(price)));
-            }
-        });
+  const active = () => profile && profile.enabled && WMT.hourly(profile) > 0;
+
+  /* ---------------------------------------------------------------- etiqueta */
+  const SVG = 'http://www.w3.org/2000/svg';
+  function clockIcon() {
+    const svg = document.createElementNS(SVG, 'svg');
+    svg.setAttribute('viewBox', '0 0 12 12');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('class', 'wmt-badge__icon');
+    const circle = document.createElementNS(SVG, 'circle');
+    circle.setAttribute('cx', '6'); circle.setAttribute('cy', '6'); circle.setAttribute('r', '4.75');
+    const hand = document.createElementNS(SVG, 'path');
+    hand.setAttribute('d', 'M6 3.6V6l1.6 1.2');
+    svg.append(circle, hand);
+    return svg;
+  }
+
+  function createBadge() {
+    const badge = document.createElement('span');
+    badge.className = 'wmt-badge';
+    const text = document.createElement('span');
+    text.className = 'wmt-badge__text';
+    badge.append(clockIcon(), text);
+    return badge;
+  }
+
+  function render(badge, price) {
+    const hours = WMT.workHours(price, profile);
+    badge.dataset.price = String(price);
+    badge.lastChild.textContent = WMT.formatShort(hours, profile);
+    const sentence = `${WMT.formatLong(hours, profile)} de trabalho para pagar ${WMT.brl(price)}`;
+    badge.title = `${sentence} (sua hora vale ${WMT.brl(WMT.hourly(profile))})`;
+    badge.setAttribute('aria-label', `WorthMyTime: ${sentence}`);
+  }
+
+  const isPlaced = (badge, anchor, place) => badge.isConnected &&
+    (place === 'after' ? anchor.nextElementSibling === badge : badge.parentElement === anchor);
+
+  /* ---------------------------------------------------------------- leitura */
+  function scan() {
+    if (!active() || !document.body) return;
+    for (const [anchor, badge] of badges) {
+      if (!anchor.isConnected) { badge.remove(); badges.delete(anchor); }
     }
-
-    // --- LÓGICA SHOPEE ---
-    else if (currentUrl.includes("shopee.com.br")) {
-        document.querySelectorAll('span').forEach((span) => {
-            if (span.textContent.includes('R$')) {
-                // Radar de preço antigo (simplificado para economia de processamento)
-                if (window.getComputedStyle(span).textDecoration.includes('line-through')) return;
-
-                const parent = span.parentElement;
-                if (parent && !parent.querySelector('.wmt-time-display')) {
-                    const cleanText = parent.textContent.replace(/\s+/g, '');
-                    const match = cleanText.match(/\d{1,3}(?:\.\d{3})*(?:,\d{2})?|\d+(?:,\d{2})?/);
-                    if (match) {
-                        const price = parseFloat(match[0].replace(/\./g, '').replace(',', '.'));
-                        if (price > 0) parent.appendChild(createTimeDisplay(formatTime(price)));
-                    }
-                }
-            }
-        });
+    for (const { anchor, price, place } of site.find(document.body)) {
+      let badge = badges.get(anchor);
+      if (badge && isPlaced(badge, anchor, place)) {
+        if (Number(badge.dataset.price) !== price) render(badge, price);
+        continue;
+      }
+      badge?.remove();
+      // a loja pode ter copiado um card que já tinha etiqueta: reaproveita em vez de duplicar
+      const existing = place === 'after' ? anchor.nextElementSibling : anchor.querySelector(':scope > .wmt-badge');
+      if (existing?.classList.contains('wmt-badge')) {
+        badge = existing;
+      } else {
+        badge = createBadge();
+        if (place === 'after') anchor.insertAdjacentElement('afterend', badge);
+        else anchor.appendChild(badge);
+      }
+      render(badge, price);
+      badges.set(anchor, badge);
     }
+  }
 
-    // --- LÓGICA ALIEXPRESS ---
-    else if (currentUrl.includes("aliexpress.com")) {
-        document.querySelectorAll('span').forEach((span) => {
-            if (span.textContent.includes('R$')) {
-                const style = window.getComputedStyle(span);
-                if (style.textDecoration.includes('line-through')) return;
+  function clearAll() {
+    document.querySelectorAll('.wmt-badge').forEach((badge) => badge.remove());
+    badges.clear();
+  }
 
-                const parent = span.parentElement;
-                if (parent && !parent.querySelector('.wmt-time-display')) {
-                    const cleanText = parent.textContent.replace(/\s+/g, '');
-                    const match = cleanText.match(/\d{1,3}(?:\.\d{3})*(?:,\d{2})?|\d+(?:,\d{2})?/);
-                    if (match) {
-                        const price = parseFloat(match[0].replace(/\./g, '').replace(',', '.'));
-                        if (price > 0) parent.appendChild(createTimeDisplay(formatTime(price)));
-                    }
-                }
-            }
-        });
-    }
-}
+  let timer = 0;
+  function schedule() {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      if ('requestIdleCallback' in window) requestIdleCallback(scan, { timeout: 500 });
+      else scan();
+    }, DEBOUNCE_MS);
+  }
 
-// Inicialização rápida e observação contínua
-processPrices();
-setInterval(processPrices, 1500);
+  /* As mudanças causadas pelas próprias etiquetas não disparam outra leitura. */
+  const isOurs = (node) => node.nodeType === 1 ? node.matches?.('.wmt-badge') || !!node.closest?.('.wmt-badge')
+    : !!node.parentElement?.closest('.wmt-badge');
+  const relevant = (m) => {
+    if (isOurs(m.target)) return false;
+    if (m.type !== 'childList') return true;
+    return [...m.addedNodes, ...m.removedNodes].some((n) => !isOurs(n));
+  };
+
+  const observer = new MutationObserver((mutations) => {
+    if (active() && mutations.some(relevant)) schedule();
+  });
+
+  /* ---------------------------------------------------------------- início */
+  WMT.onProfileChange((next) => {
+    profile = next;
+    if (!active()) { clearAll(); return; }
+    badges.forEach((badge) => render(badge, Number(badge.dataset.price)));
+    scan();
+  });
+
+  WMT.loadProfile().then((p) => {
+    profile = p;
+    scan();
+    observer.observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+  });
+})();
