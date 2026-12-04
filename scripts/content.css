@@ -44,3 +44,15 @@
   color: inherit;
   white-space: nowrap;
 }
+
+/* em lojas fora da lista, quando o preço não aparece num elemento da página: um canto da tela */
+.wmt-float {
+  all: initial;
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 2147483646;
+  display: block;
+  font-family: system-ui, sans-serif;
+}
+.wmt-float .wmt-badge { margin: 0; padding: 6px 12px 6px 10px; font-size: 14px; line-height: 18px; box-shadow: 0 6px 20px rgba(6, 40, 46, .25); }

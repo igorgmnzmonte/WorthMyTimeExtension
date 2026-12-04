@@ -30,7 +30,17 @@
           <div class="share__bar"><span id="share-fill"></span></div>
           <p class="share__text" id="share-text"></p>
         </div>
+        <button type="button" class="btn-wait" id="wait-add" hidden>Esperar 72 horas por isto</button>
       </div>
+    </section>
+
+    <section class="waitlist" aria-labelledby="wait-h">
+      <div class="profile__head">
+        <h2 id="wait-h">Na espera</h2>
+        <span class="chip" id="wait-saved">0 h resgatadas</span>
+      </div>
+      <ul class="wlist" id="wait-list" aria-live="polite"></ul>
+      <p class="note" id="wait-empty">Nada na espera. Digite um preço acima e toque em "Esperar 72 horas", ou aceite a pausa ao abrir um carrinho.</p>
     </section>
 
     <section class="profile" aria-labelledby="profile-h">
@@ -39,9 +49,17 @@
         <span class="chip" id="rate">R$ 17,50 / hora</span>
       </div>
       <div class="fields">
-        <div class="field field--full">
-          <label for="salary">Salário mensal líquido (R$)</label>
+        <div class="field">
+          <label for="salary">Salário mensal (R$)</label>
           <input id="salary" type="number" inputmode="decimal" min="0" step="50" placeholder="3000">
+        </div>
+        <div class="field">
+          <label for="salary-type">Esse valor é</label>
+          <select id="salary-type">
+            <option value="net">Líquido</option>
+            <option value="gross">Bruto CLT</option>
+            <option value="gross-vt">Bruto CLT + VT</option>
+          </select>
         </div>
         <div class="field">
           <label for="scale">Escala</label>
@@ -56,6 +74,10 @@
           <input id="hours" type="number" inputmode="decimal" min="1" max="24" step="0.5" placeholder="8">
         </div>
         <div class="field field--full">
+          <label for="commute">Trajeto por dia, ida e volta (min)</label>
+          <input id="commute" type="number" inputmode="numeric" min="0" max="600" step="10" placeholder="0">
+        </div>
+        <div class="field field--full">
           <span class="field__label" id="unit-l">Mostrar o tempo em</span>
           <div class="seg" role="radiogroup" aria-labelledby="unit-l">
             <button type="button" role="radio" data-unit="auto" title="Minutos, horas, dias ou meses, o que for mais legível">Auto</button>
@@ -67,12 +89,27 @@
       </div>
       <p class="note" id="note">171 horas de trabalho por mês na escala 5x2.</p>
     </section>
+
+    <section class="opts" aria-label="Opções">
+      <label class="switch switch--row">
+        <span><b>Pausa no carrinho</b><small>Ao abrir um carrinho, mostra o custo em tempo e sugere esperar 72 horas.</small></span>
+        <input type="checkbox" id="pause" role="switch" checked>
+        <span class="switch__track" aria-hidden="true"></span>
+      </label>
+      <label class="switch switch--row">
+        <span><b>Em outras lojas</b><small>Lê o preço que qualquer loja publica para buscadores. Pede permissão para ler sites.</small></span>
+        <input type="checkbox" id="any-store" role="switch">
+        <span class="switch__track" aria-hidden="true"></span>
+      </label>
+    </section>
   </main>
 
   <footer class="foot">
     <a href="https://igorgmnzmonte.github.io/WorthMyTime/" target="_blank" rel="noopener">Simular parcelas e assinaturas no site</a>
+    <p class="note">Abrir o site com a extensão instalada copia o perfil de lá para cá.</p>
   </footer>
 
+  <script src="../scripts/shared.js"></script>
   <script src="../scripts/core.js"></script>
   <script src="../scripts/storage.js"></script>
   <script src="popup.js"></script>

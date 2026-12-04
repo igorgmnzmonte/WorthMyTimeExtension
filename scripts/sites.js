@@ -90,6 +90,50 @@
     return out;
   }
 
+  /* ---------------------------------------------------------------- qualquer loja (com permissão) */
+  /* Lê o preço que a própria loja publica para buscadores: JSON-LD do schema.org (Product/Offer em BRL),
+     ou as meta tags de produto. Depois procura na página o elemento que mostra esse valor; se não achar,
+     a etiqueta fica num canto da tela. Só age em páginas de produto: sem dados estruturados, nada aparece. */
+  function readStructured() {
+    const blocks = [];
+    document.querySelectorAll('script[type="application/ld+json"]').forEach((el) => {
+      try { blocks.push(JSON.parse(el.textContent)); } catch { /* bloco inválido: ignora */ }
+    });
+    const ld = WMT.priceFromLd(blocks);
+    if (ld) return ld;
+    const meta = (sel) => document.querySelector(sel)?.getAttribute('content');
+    const cur = (meta('meta[property="product:price:currency"], meta[property="og:price:currency"], meta[itemprop="priceCurrency"]') || '').toUpperCase();
+    const amount = meta('meta[property="product:price:amount"], meta[property="og:price:amount"], meta[itemprop="price"]');
+    const v = parseFloat(String(amount || '').replace(',', '.'));
+    return cur === 'BRL' && v > 0 ? v : null;
+  }
+
+  function floating() {
+    let box = document.querySelector('.wmt-float');
+    if (!box) {
+      box = document.createElement('div');
+      box.className = 'wmt-float';
+      document.body.appendChild(box);
+    }
+    return box;
+  }
+
+  function structured(scope) {
+    const price = readStructured();
+    if (!price) { document.querySelector('.wmt-float')?.remove(); return []; }
+    // o maior texto visível da página que mostra exatamente esse valor
+    let best = null, bestSize = 0;
+    for (const { anchor } of generic(scope)) {
+      if (Math.abs((WMT.parseBRL(textOf(anchor)) || 0) - price) > 0.009) continue;
+      const r = anchor.getBoundingClientRect();
+      if (!r.width || !r.height) continue;
+      const size = parseFloat(getComputedStyle(anchor).fontSize) || 0;
+      if (size > bestSize) { best = anchor; bestSize = size; }
+    }
+    if (best) { document.querySelector('.wmt-float')?.remove(); return [{ anchor: best, price, place: 'after' }]; }
+    return [{ anchor: floating(), price, place: 'inside' }];
+  }
+
   const SITES = [
     { host: /(^|\.)amazon\.com\.br$/, find: amazon },
     { host: /(^|\.)mercadolivre\.com\.br$/, find: mercadoLivre },
@@ -98,6 +142,8 @@
   ];
 
   const siteFor = (hostname) => SITES.find((s) => s.host.test(hostname)) || null;
+  /** Para lojas fora da lista, quando a pessoa permite: só os dados estruturados. */
+  const anySite = { host: /./, find: structured };
 
-  root.WMT = Object.assign(WMT, { siteFor, textOf });
+  root.WMT = Object.assign(WMT, { siteFor, anySite, textOf, readStructured });
 })(globalThis);

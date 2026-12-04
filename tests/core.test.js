@@ -1,4 +1,4 @@
-// Testes do núcleo de cálculo. Rodam com: node --test tests/
+// Testes do núcleo de cálculo. Rodam com: node --test
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const WMT = require('../scripts/core.js');
@@ -63,7 +63,7 @@ test('normaliza perfis inválidos para o padrão', () => {
 test('migra as configurações da versão 1.1', () => {
   assert.deepEqual(
     WMT.migrateLegacy({ salary: '3500', salaryType: 'monthly', workScale: '6x1', timeInput: '9', timeFormat: 'days' }),
-    { salary: 3500, scale: '6x1', hours: 9, unit: 'dias', enabled: true }
+    { ...WMT.DEFAULTS, salary: 3500, scale: '6x1', hours: 9, unit: 'dias' }
   );
   // salário por hora vira mensal pela escala
   const m = WMT.migrateLegacy({ salary: '20', salaryType: 'hourly', workScale: '5x2', timeInput: '8' });

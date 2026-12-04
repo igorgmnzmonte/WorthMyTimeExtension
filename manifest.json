@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "WorthMyTime",
-  "version": "2.0.0",
-  "description": "Veja quanto tempo de trabalho custa cada preço na Amazon, no Mercado Livre, na Shopee e no AliExpress.",
+  "version": "3.0.0",
+  "description": "Veja quanto tempo de trabalho custa cada preço, espere 72 horas antes de comprar e use o mesmo perfil do site WorthMyTime.",
   "homepage_url": "https://igorgmnzmonte.github.io/WorthMyTime/",
   "icons": {
     "16": "icons/icon16.png",
@@ -27,10 +27,43 @@
         "*://*.aliexpress.com/*",
         "*://*.aliexpress.us/*"
       ],
-      "js": ["scripts/core.js", "scripts/storage.js", "scripts/sites.js", "scripts/content.js"],
-      "css": ["scripts/content.css"],
+      "js": [
+        "scripts/shared.js",
+        "scripts/core.js",
+        "scripts/storage.js",
+        "scripts/sites.js",
+        "scripts/content.js",
+        "scripts/pause.js"
+      ],
+      "css": [
+        "scripts/content.css"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://igorgmnzmonte.github.io/WorthMyTime/*"
+      ],
+      "js": [
+        "scripts/shared.js",
+        "scripts/core.js",
+        "scripts/storage.js",
+        "scripts/site-sync.js"
+      ],
       "run_at": "document_idle"
     }
   ],
-  "permissions": ["storage"]
+  "permissions": [
+    "storage",
+    "alarms",
+    "notifications",
+    "activeTab",
+    "scripting"
+  ],
+  "background": {
+    "service_worker": "scripts/background.js"
+  },
+  "optional_host_permissions": [
+    "https://*/*"
+  ]
 }

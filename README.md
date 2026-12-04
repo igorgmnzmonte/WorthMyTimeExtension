@@ -1,7 +1,7 @@
 # ⏱️ WorthMyTime para Chrome
 
 [![Licença: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
-[![Versão](https://img.shields.io/badge/Vers%C3%A3o-2.0-06525c.svg)](#)
+[![Versão](https://img.shields.io/badge/Vers%C3%A3o-3.0-06525c.svg)](#)
 [![Manifest V3](https://img.shields.io/badge/Manifest-V3-06525c.svg)](#)
 ![Zero dependências](https://img.shields.io/badge/depend%C3%AAncias-zero-06525c)
 
@@ -15,7 +15,16 @@ A extensão do [WorthMyTime](https://github.com/igorgmnzmonte/WorthMyTime) coloc
 
 ---
 
-## 🆕 Novidades da 2.0
+## 🆕 Novidades da 3.0
+
+- **Lista de espera de 72 horas.** No popup, "Esperar 72 horas por isto" anota o produto da aba aberta. Quando os três dias passam, uma notificação avisa e o ícone mostra quantas compras estão prontas para decidir. Cada "Desisti" soma as horas de trabalho que a compra custaria nas **horas resgatadas**.
+- **Pausa no carrinho.** Ao abrir o carrinho ou a finalização de compra numa das lojas, um aviso mostra quanto o carrinho custa em tempo de trabalho e oferece esperar 72 horas. Aparece uma vez por sessão, fecha com Esc e pode ser desligado no popup.
+- **O mesmo perfil do site.** Abrir o [site do WorthMyTime](https://igorgmnzmonte.github.io/WorthMyTime/) com a extensão instalada copia o perfil de lá, se ele for mais novo que o da extensão.
+- **Salário bruto ou líquido e trajeto.** O bruto CLT vira líquido pelas tabelas de INSS e IR de 2026 (com a isenção até R$ 5.000), e o trajeto de ida e volta entra no valor da hora, como no site.
+- **Em outras lojas (opcional).** Com a sua permissão, a extensão lê o preço que qualquer loja publica para buscadores (schema.org em JSON-LD ou as meta tags de produto, sempre em reais) e coloca a etiqueta no preço da página, ou num canto da tela.
+- **A matemática é a do site, literalmente.** `scripts/shared.js` é gerado a partir de `core/` do site, e um teste avisa quando a cópia fica desatualizada.
+
+## Novidades da 2.0
 
 - **As etiquetas usam o seu perfil.** Na 1.1, elas calculavam com um salário fixo de R$ 3.000, independentemente do que você preenchia no popup.
 - **Mesma conta do site.** As escalas passaram a usar 30 ÷ 7 × dias trabalhados (21,4 dias na 5x2, em vez de 22).
@@ -78,11 +87,16 @@ Quem usava a versão 1.1 não precisa preencher de novo: o perfil antigo é conv
 ```text
 manifest.json        permissões e lojas (Manifest V3)
 scripts/
-  core.js            a matemática: escala, valor da hora, formatos, leitura de "R$ 1.299,90"
-  storage.js         o perfil no chrome.storage.sync, com a migração da versão 1.1
-  sites.js           onde está o preço em cada loja
+  shared.js          a matemática do site (gerado por tools/sync-core.mjs; não edite)
+  core.js            o perfil, os formatos, a leitura de "R$ 1.299,90", de JSON-LD e de carrinhos
+  storage.js         o perfil no chrome.storage.sync e a lista de espera no chrome.storage.local
+  sites.js           onde está o preço em cada loja, e o leitor de dados estruturados
   content.js         insere e atualiza as etiquetas, observando as mudanças da página
   content.css        a etiqueta, isolada do CSS da loja
+  pause.js           o aviso no carrinho, num Shadow DOM
+  site-sync.js       roda só no site do WorthMyTime e copia o perfil de lá
+  background.js      service worker: alarmes de 72 horas, notificações, número no ícone, lojas extras
+tools/sync-core.mjs  copia core/ do site para scripts/shared.js
 popup/               o perfil e a calculadora rápida
 fonts/               Gabarito, Figtree e DM Mono, empacotadas com a extensão
 icons/               o ícone, igual ao favicon do site
@@ -98,15 +112,29 @@ docs/                imagens do README
 
 ## 🧪 Testes
 
-O núcleo de cálculo tem testes com o executor nativo do Node (18 ou mais novo), sem instalar nada:
+O núcleo tem testes com o executor nativo do Node (22 ou mais novo), sem instalar nada:
 
 ```bash
-node --test tests/core.test.js
+node --test
+```
+
+Com o repositório do site na pasta ao lado (`../WorthMyTime`), um dos testes confere se `scripts/shared.js` está igual à matemática do site. Depois de mudar o site, atualize a cópia:
+
+```bash
+node tools/sync-core.mjs ../WorthMyTime
 ```
 
 ## 🔒 Privacidade
 
-O perfil fica só no armazenamento do Chrome (sincronizado entre os seus navegadores, se a sincronização estiver ligada). A extensão não faz requisições, não usa analytics e só pede a permissão `storage`. As fontes vêm dentro do pacote.
+O perfil fica só no armazenamento do Chrome (sincronizado entre os seus navegadores, se a sincronização estiver ligada), e a lista de espera só neste navegador. A extensão não faz requisições, não usa analytics e as fontes vêm dentro do pacote. As permissões, e por que cada uma existe:
+
+| Permissão | Para quê |
+| --- | --- |
+| `storage` | Guardar o perfil e a lista de espera |
+| `alarms` e `notifications` | Avisar quando uma compra completa 72 horas |
+| `activeTab` | Ler o título e o endereço da aba aberta só quando você toca em "Esperar 72 horas" |
+| `scripting` | Registrar as etiquetas em outras lojas, quando você liga essa opção |
+| `https://*/*` (opcional) | Pedida só ao ligar "Em outras lojas"; desligar no Chrome desfaz tudo |
 
 ## 🤝 Como contribuir
 

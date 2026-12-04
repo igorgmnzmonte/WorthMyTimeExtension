@@ -4,8 +4,8 @@
 (function () {
   'use strict';
   const WMT = globalThis.WMT;
-  const site = WMT.siteFor(location.hostname);
-  if (!site) return;
+  // lojas conhecidas pelo manifest; as outras só chegam aqui quando a pessoa permite "Em outras lojas"
+  const site = WMT.siteFor(location.hostname) || WMT.anySite;
 
   const DEBOUNCE_MS = 300;
   const badges = new Map(); // anchor → etiqueta
@@ -77,7 +77,7 @@
   }
 
   function clearAll() {
-    document.querySelectorAll('.wmt-badge').forEach((badge) => badge.remove());
+    document.querySelectorAll('.wmt-badge, .wmt-float').forEach((el) => el.remove());
     badges.clear();
   }
 
@@ -91,8 +91,9 @@
   }
 
   /* As mudanças causadas pelas próprias etiquetas não disparam outra leitura. */
-  const isOurs = (node) => node.nodeType === 1 ? node.matches?.('.wmt-badge') || !!node.closest?.('.wmt-badge')
-    : !!node.parentElement?.closest('.wmt-badge');
+  const OURS = '.wmt-badge, .wmt-float';
+  const isOurs = (node) => node.nodeType === 1 ? node.matches?.(OURS) || !!node.closest?.(OURS)
+    : !!node.parentElement?.closest(OURS);
   const relevant = (m) => {
     if (isOurs(m.target)) return false;
     if (m.type !== 'childList') return true;
