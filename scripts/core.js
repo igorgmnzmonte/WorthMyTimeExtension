@@ -8,9 +8,11 @@
   const SCALES = ['5x2', '6x1', '12x36'];
   const UNITS = ['auto', 'horas', 'dias', 'meses'];
   const SALARY_TYPES = ['net', 'gross', 'gross-vt'];
+  const CURRENCIES = ['BRL', 'USD', 'EUR'];
   const DEFAULTS = Object.freeze({
     salary: 3000, salaryType: 'net', commute: 0, scale: '5x2', hours: 8, unit: 'auto',
-    enabled: true, pause: true, anyStore: false, updatedAt: 0
+    enabled: true, pause: true, anyStore: false, updatedAt: 0,
+    currency: 'BRL', cartAlertPct: 10, history: false
   });
 
   const toNumber = (v) => {
@@ -24,9 +26,12 @@
     const salary = toNumber(p.salary);
     const hours = toNumber(p.hours);
     const commute = toNumber(p.commute);
+    const alertPct = toNumber(p.cartAlertPct);
+    const currency = CURRENCIES.includes(String(p.currency || '').toUpperCase()) ? String(p.currency).toUpperCase() : DEFAULTS.currency;
     return {
       salary: salary > 0 ? salary : (p.salary === undefined ? DEFAULTS.salary : 0),
-      salaryType: SALARY_TYPES.includes(p.salaryType) ? p.salaryType : DEFAULTS.salaryType,
+      // o bruto CLT (INSS e IR) só existe em reais
+      salaryType: currency === 'BRL' && SALARY_TYPES.includes(p.salaryType) ? p.salaryType : DEFAULTS.salaryType,
       commute: commute > 0 ? Math.min(600, commute) : 0,
       scale: SCALES.includes(p.scale) ? p.scale : DEFAULTS.scale,
       hours: hours > 0 ? Math.min(24, Math.max(1, hours)) : DEFAULTS.hours,
@@ -34,7 +39,10 @@
       enabled: p.enabled !== false,
       pause: p.pause !== false,
       anyStore: p.anyStore === true,
-      updatedAt: toNumber(p.updatedAt) > 0 ? toNumber(p.updatedAt) : 0
+      updatedAt: toNumber(p.updatedAt) > 0 ? toNumber(p.updatedAt) : 0,
+      currency,
+      cartAlertPct: Number.isFinite(alertPct) ? Math.min(100, Math.max(0, alertPct)) : DEFAULTS.cartAlertPct,
+      history: p.history === true
     };
   }
 
@@ -50,7 +58,11 @@
   };
 
   const num1 = (v) => v.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-  const brl = (v) => 'R$ ' + v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const SYMBOLS = { BRL: 'R$', USD: 'US$', EUR: '€' };
+  /** "R$ 1.299,90", "US$ 1.299,90", "€ 1.299,90": sempre no formato brasileiro, que é o de quem lê. */
+  const money = (v, currency = 'BRL') =>
+    `${SYMBOLS[currency] || 'R$'} ` + v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const brl = (v) => money(v, 'BRL');
 
   /** Escolhe a unidade: a do perfil, ou, no automático, a que deixa o número mais legível. */
   function pickUnit(hours, profile) {
@@ -129,7 +141,7 @@
   /* ---------------------------------------------------------------- preço por dados estruturados */
   /** Acha o preço em reais de um produto nos blocos JSON-LD da página (schema.org Product/Offer).
       Recebe os objetos já lidos; devolve o menor preço em BRL, ou null. */
-  function priceFromLd(blocks) {
+  function priceFromLd(blocks, currency = 'BRL') {
     const prices = [];
     const visit = (node, depth = 0) => {
       if (!node || typeof node !== 'object' || depth > 6) return;
@@ -139,13 +151,13 @@
         const cur = String(node.priceCurrency || node.priceSpecification?.priceCurrency || '').toUpperCase();
         const raw = node.price ?? node.lowPrice ?? node.priceSpecification?.price;
         const v = typeof raw === 'number' ? raw : parseFloat(String(raw ?? '').replace(/[^\d.,]/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.'));
-        if ((cur === 'BRL' || cur === '') && v > 0) prices.push({ v, brl: cur === 'BRL' });
+        if ((cur === currency || cur === '') && v > 0) prices.push({ v, ok: cur === currency });
       }
       for (const k of ['offers', '@graph', 'mainEntity', 'itemOffered']) if (node[k]) visit(node[k], depth + 1);
     };
     visit(blocks);
-    const brl = prices.filter((p) => p.brl);
-    return brl.length ? Math.min(...brl.map((p) => p.v)) : null;
+    const ok = prices.filter((p) => p.ok);
+    return ok.length ? Math.min(...ok.map((p) => p.v)) : null;
   }
 
   /* ---------------------------------------------------------------- checkout */
@@ -158,11 +170,118 @@
   /** A página é um carrinho ou a finalização de compra de uma loja conhecida? */
   const isCheckout = (host, path) => CHECKOUT.some(([h, p]) => h.test(host) && p.test(path));
 
+  /* ---------------------------------------------------------------- peso do preço */
+  /** Fração do salário líquido que o preço representa (0 sem salário). */
+  const salaryShare = (price, profile) => {
+    const net = netSalary(profile);
+    return net > 0 && price > 0 ? price / net : 0;
+  };
+  /** Faixa da etiqueta: até 5% do salário, de 5% a 25%, e daí para cima. */
+  const tier = (price, profile) => {
+    const s = salaryShare(price, profile);
+    return s >= 0.25 ? 'high' : s >= 0.05 ? 'mid' : 'low';
+  };
+  /** O aviso do carrinho: nenhum, a faixa discreta no topo, ou o diálogo (a partir do limite do perfil). */
+  function cartAlertLevel(total, profile) {
+    if (!profile.enabled || !profile.pause || !(hourly(profile) > 0)) return 'none';
+    if (!(total > 0)) return 'strip';
+    return salaryShare(total, profile) >= profile.cartAlertPct / 100 ? 'modal' : 'strip';
+  }
+
+  /* ---------------------------------------------------------------- parcelas */
+  const INSTALLMENT_RE = /(\d{1,2})\s*x\s*(?:de\s*)?(R\$\s*[\d.]+(?:,\d{1,2})?)/i;
+  /** "em até 10x de R$ 110,00 sem juros" → { n: 10, pmt: 110 }. De 2 a 48 parcelas. */
+  function parseInstallment(text) {
+    const m = INSTALLMENT_RE.exec(String(text || ''));
+    if (!m) return null;
+    const n = parseInt(m[1], 10), pmt = parseBRL(m[2]);
+    return n >= 2 && n <= 48 && pmt ? { n, pmt } : null;
+  }
+  /** O que a parcela esconde: taxa ao mês embutida, total, quanto passa do à vista e horas de trabalho por parcela. */
+  function installmentInfo(cash, n, pmt, profile) {
+    const total = Math.round(n * pmt * 100) / 100;
+    return {
+      rate: S.impliedRate(cash, pmt, n, false),
+      total,
+      extra: Math.max(0, Math.round((total - cash) * 100) / 100),
+      monthHours: workHours(pmt, profile)
+    };
+  }
+
+  /* ---------------------------------------------------------------- tipos de página */
+  const PRODUCT = [
+    [/(^|\.)amazon\.com\.br$/, /\/(dp|gp\/product)\/[A-Z0-9]{6,}/i],
+    [/(^|\.)mercadolivre\.com\.br$/, /(\/p\/MLB\d+|\/MLB-?\d+)/i],
+    [/(^|\.)shopee\.com\.br$/, /-i\.\d+\.\d+/],
+    [/(^|\.)aliexpress\.(com|us)$/, /\/item\/\d+/]
+  ];
+  const isProductPage = (host, path) => PRODUCT.some(([h, p]) => h.test(host) && p.test(path));
+  function isListingPage(host, path, search = '') {
+    if (/(^|\.)amazon\.com\.br$/.test(host)) return path === '/s' || /[?&]k=/.test(search);
+    if (/^lista\.mercadolivre\.com\.br$/.test(host)) return true;
+    if (/(^|\.)shopee\.com\.br$/.test(host)) return path.startsWith('/search');
+    if (/(^|\.)aliexpress\.(com|us)$/.test(host)) return /^\/(w\/|wholesale)/.test(path);
+    return false;
+  }
+
+  /** Das raízes de mutação, só as conectadas que não estão dentro de outra da lista. */
+  function topRoots(nodes) {
+    const live = [...new Set(nodes)].filter((n) => n && n.isConnected);
+    return live.filter((n) => !live.some((o) => o !== n && o.contains(n)));
+  }
+
+  /* ---------------------------------------------------------------- horas resgatadas */
+  const WEEK_DAYS = { '5x2': 5, '6x1': 6, '12x36': 3.5 };
+  /** "quase 1 semana de trabalho", "2,5 semanas de trabalho", "3,0 dias de trabalho", "4,0 h de trabalho". */
+  function savedText(hours, profile) {
+    if (!(hours > 0)) return '';
+    const day = S.dayHours(profile), weeks = hours / (day * WEEK_DAYS[profile.scale]);
+    const plural = (v, one, many) => `${num1(v)} ${Math.abs(v - 1) < 0.05 ? one : many} de trabalho`;
+    if (weeks >= 0.85 && weeks < 0.95) return 'quase 1 semana de trabalho';
+    if (weeks >= 0.95) return plural(weeks, 'semana', 'semanas');
+    if (hours >= day) return plural(hours / day, 'dia', 'dias');
+    return `${num1(hours)} h de trabalho`;
+  }
+
+  /* ---------------------------------------------------------------- saúde das leituras */
+  /** Registra quantos preços uma página de busca mostrou. Não altera o objeto recebido. */
+  function recordScan(health, host, count, now) {
+    const prev = (health && health[host]) || { best: 0, zeros: 0, at: 0 };
+    const next = count > 0
+      ? { best: Math.max(prev.best, count), zeros: 0, at: now }
+      : { best: prev.best, zeros: prev.zeros + 1, at: now };
+    return { ...health, [host]: next };
+  }
+  /** Lojas que já mostraram ao menos 10 preços e agora falharam 3 vezes seguidas. */
+  const brokenStores = (health) => Object.keys(health || {}).filter((h) => health[h].zeros >= 3 && health[h].best >= 10);
+  /** Issue pré-preenchida: só a loja e a versão, nada da navegação. */
+  const issueUrl = (host, version) => 'https://github.com/igorgmnzmonte/WorthMyTimeExtension/issues/new?' + new URLSearchParams({
+    title: `Leitura de preços parou em ${host}`,
+    body: `A extensão deixou de achar preços nas buscas de ${host}.\n\nVersão: ${version}`
+  });
+
+  /* ---------------------------------------------------------------- vistos recentemente */
+  const pushHistory = (list, item, max = 20) =>
+    [item, ...(Array.isArray(list) ? list : []).filter((x) => x.url !== item.url)].slice(0, max);
+
+  /* ---------------------------------------------------------------- perfil de volta para o site */
+  /** O estado do site com o perfil da extensão, quando a extensão tem o mais novo. Mantém o resto (assinaturas, unidade). */
+  function toSite(profile, siteRaw) {
+    const site = siteRaw && typeof siteRaw === 'object' && !Array.isArray(siteRaw) ? siteRaw : {};
+    if (profile.currency !== 'BRL' || !(profile.updatedAt > 0)) return null;
+    if (profile.updatedAt <= (toNumber(site.updatedAt) || 0)) return null;
+    const { salary, salaryType, commute, scale, hours, updatedAt } = profile;
+    return { ...site, salary, salaryType, commute, scale, hours, updatedAt };
+  }
+
   const WMT = {
-    DEFAULTS, SCALES, UNITS, SALARY_TYPES,
+    DEFAULTS, SCALES, UNITS, SALARY_TYPES, CURRENCIES,
     normalize, monthlyHours, hourly, netSalary, workHours, inUnit,
-    formatShort, formatLong, parseBRL, migrateLegacy, num1, brl,
-    fromSite, priceFromLd, isCheckout, shared: S
+    formatShort, formatLong, parseBRL, migrateLegacy, num1, brl, money,
+    fromSite, priceFromLd, isCheckout, shared: S,
+    salaryShare, tier, cartAlertLevel, parseInstallment, installmentInfo,
+    isProductPage, isListingPage, topRoots, savedText,
+    recordScan, brokenStores, issueUrl, pushHistory, toSite
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = WMT;
