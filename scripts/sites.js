@@ -6,7 +6,7 @@
 (function (root) {
   'use strict';
   const WMT = root.WMT;
-  const BADGE = '.wmt-badge';
+  const BADGE = 'wmt-time, wmt-panel, .wmt-float'; // o que a própria extensão põe na página
 
   /** Texto do elemento sem contar as etiquetas que a própria extensão inseriu. */
   function textOf(el) {

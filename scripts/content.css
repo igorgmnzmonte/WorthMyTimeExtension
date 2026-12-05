@@ -1,51 +1,5 @@
-/* WorthMyTime: a etiqueta nas lojas. "all: initial" isola a etiqueta do CSS da loja;
-   a fonte vem da página, para parecer parte dela, e as cores vêm do site do WorthMyTime. */
-.wmt-badge {
-  all: initial;
-  box-sizing: border-box;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  flex: none;
-  width: auto;
-  max-width: none;
-  margin: 2px 0 2px 6px;
-  padding: 2px 8px 2px 6px;
-  border-radius: 999px;
-  background: #e3eeec;
-  color: #06525c;
-  font-family: inherit;
-  font-size: 12px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  line-height: 16px;
-  letter-spacing: 0;
-  white-space: nowrap;
-  vertical-align: middle;
-  cursor: help;
-}
-
-.wmt-badge__icon {
-  all: initial;
-  display: block;
-  flex: none;
-  width: 12px;
-  height: 12px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.3;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.wmt-badge__text {
-  all: initial;
-  font: inherit;
-  color: inherit;
-  white-space: nowrap;
-}
-
-/* em lojas fora da lista, quando o preço não aparece num elemento da página: um canto da tela */
+/* WorthMyTime: o que a extensão põe na página fica em shadow roots (<wmt-time>, <wmt-panel>), com o próprio CSS.
+   Aqui fica só o canto da tela usado em lojas fora da lista, quando o preço não aparece num elemento da página. */
 .wmt-float {
   all: initial;
   position: fixed;
@@ -53,6 +7,5 @@
   bottom: 16px;
   z-index: 2147483646;
   display: block;
-  font-family: system-ui, sans-serif;
+  filter: drop-shadow(0 6px 16px rgba(6, 40, 46, .25));
 }
-.wmt-float .wmt-badge { margin: 0; padding: 6px 12px 6px 10px; font-size: 14px; line-height: 18px; box-shadow: 0 6px 20px rgba(6, 40, 46, .25); }
