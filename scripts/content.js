@@ -179,7 +179,7 @@
       await chrome.storage.local.set({ health: next });
     }, HEALTH_DELAY_MS);
   }
-  if (globalThis.navigation) navigation.addEventListener('navigatesuccess', armHealth);
+  if (globalThis.navigation) navigation.addEventListener('currententrychange', armHealth);
   window.addEventListener('popstate', armHealth);
 
   /* ---------------------------------------------------------------- início */
