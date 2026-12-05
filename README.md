@@ -162,7 +162,7 @@ O perfil fica só no armazenamento do Chrome (sincronizado entre os seus navegad
 | Permissão | Para quê |
 | --- | --- |
 | `storage` | Guardar o perfil, a lista de espera e as opções |
-| `alarms` e `notifications` | Avisar quando uma compra completa 72 horas |
+| `alarms` e `notifications` | Avisar quando uma compra completa 72 horas, e explicar quando o menu de contexto não acha um preço |
 | `activeTab` e `scripting` | Ler o preço da aba aberta quando você pede, e registrar as etiquetas em outras lojas quando você liga essa opção |
 | `contextMenus` | O item "Ver o custo desta página em tempo de trabalho" no botão direito |
 | `https://*/*` (opcional) | Pedida só ao ligar "Em outras lojas"; desligar no Chrome desfaz tudo |

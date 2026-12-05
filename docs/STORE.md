@@ -37,7 +37,7 @@ Roteiro para preencher o painel de desenvolvedor. O pacote sai de `tools/pack.sh
 | --- | --- |
 | `storage` | Guarda o perfil do usuário (salário, escala, horas) e a lista de espera de 72 horas. Sem isso, não há como calcular o tempo de trabalho. |
 | `alarms` | Agenda o aviso de 72 horas de cada compra na lista de espera. |
-| `notifications` | Avisa que uma compra completou 72 horas e está pronta para decidir. |
+| `notifications` | Avisa que uma compra completou 72 horas e está pronta para decidir, e explica quando o item do menu de contexto não encontra um preço na página. |
 | `activeTab` | Lê o preço da aba aberta só quando o usuário clica em "Ler o preço desta página" ou no item do menu de contexto. |
 | `scripting` | Injeta o leitor de preços na aba aberta a pedido do usuário (com `activeTab`) e registra as etiquetas em outras lojas quando ele liga essa opção. |
 | `contextMenus` | Item "Ver o custo desta página em tempo de trabalho" no menu do botão direito. |

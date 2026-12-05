@@ -26,7 +26,7 @@
 | Permissão | Por quê |
 | --- | --- |
 | `storage` | Guardar o perfil, a lista de espera e as opções. |
-| `alarms` e `notifications` | Avisar quando uma compra completa 72 horas na espera. |
+| `alarms` e `notifications` | Avisar quando uma compra completa 72 horas na espera, e explicar quando o item do menu de contexto não encontra um preço. |
 | `activeTab` e `scripting` | Ler o preço da aba aberta quando você pede (botão no popup ou menu do botão direito), e registrar as etiquetas em outras lojas quando você liga essa opção. |
 | `contextMenus` | O item "Ver o custo desta página em tempo de trabalho" no menu do botão direito. |
 | `https://*/*` (opcional) | Pedida só quando você liga "Em outras lojas". Desligar a opção ou remover a permissão no Chrome desfaz tudo. |
