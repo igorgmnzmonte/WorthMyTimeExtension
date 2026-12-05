@@ -1,25 +1,40 @@
-/* WorthMyTime: roda só na página do WorthMyTime. Lê o perfil que o site salvou no localStorage
-   ("worthmytime:v2") e o copia para a extensão quando ele é mais novo que o da extensão.
-   Assim a pessoa preenche o perfil uma vez, no site. Nada sai do navegador. */
+/* WorthMyTime: roda só na página do WorthMyTime e mantém o perfil igual nos dois lados, sem servidor.
+   - Site mais novo: copia o perfil do localStorage do site ("worthmytime:v2") para a extensão.
+   - Extensão mais nova: grava os campos do perfil no localStorage do site, preservando o resto
+     (assinaturas, lista de espera do site, unidade). Roda em document_start, antes do app do site ler o estado.
+   Quem decide é o carimbo `updatedAt` de cada lado. Nada sai do navegador. */
 (function () {
   'use strict';
   const WMT = globalThis.WMT;
   const KEY = 'worthmytime:v2';
 
-  async function pull() {
-    let raw = null;
-    try { raw = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { return; }
-    const patch = WMT.fromSite(raw);
-    if (!patch || !patch.updatedAt) return;          // o site ainda não tem um perfil editado
-    const current = await WMT.loadProfile();
-    if (patch.updatedAt <= current.updatedAt) return; // a extensão já tem o mais novo
-    await WMT.saveProfile({ ...current, ...patch }, false);
+  /** O estado do site; undefined se o JSON estiver quebrado (aí não mexemos em nada). */
+  function readSite() {
+    try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { return undefined; }
   }
 
-  pull();
+  async function sync() {
+    const raw = readSite();
+    if (raw === undefined) return;
+    const current = await WMT.loadProfile();
+    const patch = WMT.fromSite(raw);
+    if (patch && patch.updatedAt > current.updatedAt) {
+      await WMT.saveProfile({ ...current, ...patch }, false);
+      return;
+    }
+    const merged = WMT.toSite(current, raw);
+    if (merged) {
+      try { localStorage.setItem(KEY, JSON.stringify(merged)); } catch { /* armazenamento cheio ou bloqueado */ }
+      // o site pode ouvir este evento para redesenhar sem recarregar
+      window.dispatchEvent(new Event('worthmytime:external'));
+    }
+  }
+
+  sync();
   // o site avisa quando o perfil muda (app.js dispara "worthmytime:profile")
-  window.addEventListener('worthmytime:profile', () => setTimeout(pull, 50));
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') pull(); });
-  // e a página sabe que a extensão está instalada
-  document.documentElement.dataset.wmtExtension = chrome.runtime.getManifest().version;
+  window.addEventListener('worthmytime:profile', () => setTimeout(sync, 50));
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') sync(); });
+  // e a página sabe que a extensão está instalada (em document_start o <html> pode ainda não existir)
+  const mark = () => { if (document.documentElement) document.documentElement.dataset.wmtExtension = chrome.runtime.getManifest().version; };
+  if (document.documentElement) mark(); else document.addEventListener('DOMContentLoaded', mark, { once: true });
 })();
