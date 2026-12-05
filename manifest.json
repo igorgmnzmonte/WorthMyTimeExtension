@@ -33,7 +33,8 @@
         "scripts/storage.js",
         "scripts/sites.js",
         "scripts/content.js",
-        "scripts/pause.js"
+        "scripts/pause.js",
+        "scripts/product.js"
       ],
       "css": [
         "scripts/content.css"

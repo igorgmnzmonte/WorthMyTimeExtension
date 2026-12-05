@@ -61,6 +61,10 @@ test('parcela: juros embutidos e horas por mês', () => {
   const free = WMT.installmentInfo(1000, 10, 100, base);
   assert.equal(free.rate, 0);
   assert.equal(free.extra, 0);
+  assert.equal(info.hidden, true);
+  assert.equal(free.hidden, false);
+  // arredondamento de centavos não é juros
+  assert.equal(WMT.installmentInfo(2499.9, 12, 208.33, base).hidden, false);
 });
 
 test('reconhece páginas de produto', () => {

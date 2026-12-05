@@ -200,10 +200,13 @@
   /** O que a parcela esconde: taxa ao mês embutida, total, quanto passa do à vista e horas de trabalho por parcela. */
   function installmentInfo(cash, n, pmt, profile) {
     const total = Math.round(n * pmt * 100) / 100;
+    const extra = Math.max(0, Math.round((total - cash) * 100) / 100);
     return {
       rate: S.impliedRate(cash, pmt, n, false),
       total,
-      extra: Math.max(0, Math.round((total - cash) * 100) / 100),
+      extra,
+      // centavos de arredondamento não são juros: só a partir de R$ 1 e de 0,5% do preço
+      hidden: extra >= Math.max(1, cash * 0.005),
       monthHours: workHours(pmt, profile)
     };
   }

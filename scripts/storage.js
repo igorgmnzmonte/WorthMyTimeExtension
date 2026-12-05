@@ -72,5 +72,19 @@
     });
   }
 
-  root.WMT = Object.assign(WMT, { loadProfile, saveProfile, onProfileChange, loadWait, saveWait, addWait, decideWait, onWaitChange });
+  /* ---------------------------------------------------------------- vistos recentemente (opcional) */
+  const HISTORY = 'history';
+  async function loadHistory() {
+    const data = await chrome.storage.local.get(HISTORY);
+    return Array.isArray(data[HISTORY]) ? data[HISTORY] : [];
+  }
+  /** Só é chamado com o histórico ligado no perfil. Fica no aparelho (storage.local), nunca no sync. */
+  async function addHistory(item) {
+    const list = WMT.pushHistory(await loadHistory(), { name: String(item.name || '').slice(0, 80), price: Number(item.price) || 0, url: item.url || '', at: Date.now() });
+    await chrome.storage.local.set({ [HISTORY]: list });
+    return list;
+  }
+  const clearHistory = () => chrome.storage.local.remove(HISTORY);
+
+  root.WMT = Object.assign(WMT, { loadHistory, addHistory, clearHistory, loadProfile, saveProfile, onProfileChange, loadWait, saveWait, addWait, decideWait, onWaitChange });
 })(globalThis);
