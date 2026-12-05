@@ -51,6 +51,32 @@ chrome.notifications.onClicked.addListener(async (nid) => {
 
 WMT.onWaitChange(syncWait);
 
+/* ---------------------------------------------------------------- esta página, sob demanda */
+/* O menu de contexto e o botão do popup leem o preço da aba atual sem pedir acesso a todos os sites:
+   o clique da pessoa concede activeTab para aquela aba, e só nela os scripts entram. */
+const CONTENT_JS = ['scripts/shared.js', 'scripts/core.js', 'scripts/storage.js', 'scripts/sites.js', 'scripts/content.js'];
+const MENU_ID = 'wmt-cost';
+
+async function injectInto(tabId) {
+  try {
+    await chrome.scripting.insertCSS({ target: { tabId }, files: ['scripts/content.css'] });
+    await chrome.scripting.executeScript({ target: { tabId }, files: CONTENT_JS });
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: String(e?.message || e) };
+  }
+}
+
+chrome.contextMenus.onClicked.addListener((info, tab) => {
+  if (info.menuItemId === MENU_ID && tab?.id != null) injectInto(tab.id);
+});
+
+chrome.runtime.onMessage.addListener((msg, sender, reply) => {
+  if (msg?.type !== 'inject' || sender.id !== chrome.runtime.id || !Number.isInteger(msg.tabId)) return false;
+  injectInto(msg.tabId).then(reply);
+  return true; // resposta assíncrona
+});
+
 /* ---------------------------------------------------------------- qualquer loja (opcional) */
 async function syncAnyStore() {
   const profile = await WMT.loadProfile();
@@ -73,5 +99,13 @@ chrome.permissions.onRemoved.addListener(() => syncAnyStore().catch(console.erro
 
 /* ---------------------------------------------------------------- início */
 const boot = () => { syncWait().catch(console.error); syncAnyStore().catch(console.error); };
-chrome.runtime.onInstalled.addListener(boot);
+chrome.runtime.onInstalled.addListener((details) => {
+  boot();
+  chrome.contextMenus.removeAll(() => chrome.contextMenus.create({
+    id: MENU_ID, contexts: ['page', 'selection'],
+    title: chrome.i18n.getMessage('menuCost') || 'Ver o custo desta página em tempo de trabalho'
+  }));
+  // na primeira instalação, a página de boas-vindas pede o perfil (sem salário, a extensão não mostra nada)
+  if (details.reason === 'install') chrome.tabs.create({ url: chrome.runtime.getURL('pages/welcome.html') });
+});
 chrome.runtime.onStartup.addListener(boot);

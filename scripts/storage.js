@@ -14,7 +14,8 @@
     if (data[KEY]) return WMT.normalize(data[KEY]);
 
     const migrated = WMT.migrateLegacy(data);
-    const profile = migrated || WMT.normalize(null);
+    // instalação nova: sem salário até a pessoa preencher (nada de números de um salário de exemplo)
+    const profile = migrated || WMT.normalize({ salary: 0 });
     if (migrated) {
       await chrome.storage.sync.set({ [KEY]: profile });
       await chrome.storage.sync.remove(LEGACY_KEYS);

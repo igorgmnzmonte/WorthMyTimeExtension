@@ -59,12 +59,14 @@
     "alarms",
     "notifications",
     "activeTab",
-    "scripting"
+    "scripting",
+    "contextMenus"
   ],
   "background": {
     "service_worker": "scripts/background.js"
   },
   "optional_host_permissions": [
     "https://*/*"
-  ]
+  ],
+  "minimum_chrome_version": "102"
 }
