@@ -35,7 +35,7 @@
   }
 
   /* ---------------------------------------------------------------- lista de espera */
-  const EMPTY = () => ({ items: [], saved: { hours: 0, money: 0, count: 0 } });
+  const EMPTY = () => ({ items: [], saved: { hours: 0, money: 0, count: 0, recent: [] } });
   async function loadWait() {
     const data = await chrome.storage.local.get(WAIT);
     const w = data[WAIT];
@@ -59,9 +59,12 @@
     if (!item) return w;
     w.items = w.items.filter((x) => x.id !== id);
     if (act === 'give-up') {
-      w.saved.hours += WMT.workHours(item.price, profile);
+      const hours = WMT.workHours(item.price, profile);
+      w.saved.hours += hours;
       w.saved.money += item.price;
       w.saved.count += 1;
+      // as últimas 5 desistências, para o popup mostrar o que virou tempo livre
+      w.saved.recent = [{ name: item.name, price: item.price, hours, at: Date.now() }, ...(w.saved.recent || [])].slice(0, 5);
     }
     await saveWait(w);
     return w;

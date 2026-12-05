@@ -61,7 +61,12 @@ async function injectInto(tabId) {
   try {
     await chrome.scripting.insertCSS({ target: { tabId }, files: ['scripts/content.css'] });
     await chrome.scripting.executeScript({ target: { tabId }, files: CONTENT_JS });
-    return { ok: true };
+    // dá um tempo para a leitura e conta o que apareceu, para o popup dizer se achou o preço
+    const [res] = await chrome.scripting.executeScript({
+      target: { tabId },
+      func: () => new Promise((r) => setTimeout(() => r(document.querySelectorAll('wmt-time').length), 700))
+    });
+    return { ok: true, found: res?.result || 0 };
   } catch (e) {
     return { ok: false, error: String(e?.message || e) };
   }

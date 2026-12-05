@@ -16,11 +16,13 @@
     </label>
   </header>
 
+  <div class="alert" id="broken" role="status" hidden></div>
+
   <main>
     <section class="calc" aria-labelledby="calc-h">
       <label class="calc__label" id="calc-h" for="price">Quanto custa em tempo?</label>
       <div class="money">
-        <span class="money__sym" aria-hidden="true">R$</span>
+        <span class="money__sym" id="price-sym" aria-hidden="true">R$</span>
         <input id="price" type="text" inputmode="decimal" autocomplete="off" placeholder="Digite um preço" aria-describedby="result-line">
       </div>
       <div class="result" aria-live="polite">
@@ -32,21 +34,39 @@
         </div>
         <button type="button" class="btn-wait" id="wait-add" hidden>Esperar 72 horas por isto</button>
       </div>
+      <div class="readpage">
+        <button type="button" class="btn-ghost" id="read-page">Ler o preço desta página</button>
+        <p class="note" id="read-status" aria-live="polite"></p>
+      </div>
+      <details class="more" id="cash-vs">
+        <summary>À vista ou parcelado?</summary>
+        <div class="fields fields--3">
+          <div class="field"><label for="cash">À vista</label><input id="cash" type="text" inputmode="decimal" autocomplete="off" placeholder="1000"></div>
+          <div class="field"><label for="inst-n">Parcelas</label><input id="inst-n" type="number" inputmode="numeric" min="2" max="48" placeholder="10"></div>
+          <div class="field"><label for="inst-pmt">Cada uma</label><input id="inst-pmt" type="text" inputmode="decimal" autocomplete="off" placeholder="110"></div>
+        </div>
+        <p class="note" id="cash-result" aria-live="polite">Preencha os três campos para ver os juros escondidos na parcela.</p>
+      </details>
     </section>
 
     <section class="waitlist" aria-labelledby="wait-h">
       <div class="profile__head">
         <h2 id="wait-h">Na espera</h2>
-        <span class="chip" id="wait-saved">0 h resgatadas</span>
+        <span class="chip" id="wait-saved">0,0 h resgatadas</span>
       </div>
+      <p class="note note--tight" id="wait-equiv" hidden></p>
       <ul class="wlist" id="wait-list" aria-live="polite"></ul>
-      <p class="note" id="wait-empty">Nada na espera. Digite um preço acima e toque em "Esperar 72 horas", ou aceite a pausa ao abrir um carrinho.</p>
+      <p class="note" id="wait-empty">Nada na espera. Digite um preço acima e toque em "Esperar 72 horas", use o botão na página do produto ou aceite a pausa ao abrir um carrinho.</p>
+      <details class="more" id="recent-box" hidden>
+        <summary>Últimas desistências</summary>
+        <ul class="plain" id="recent-list"></ul>
+      </details>
     </section>
 
     <section class="profile" aria-labelledby="profile-h">
       <div class="profile__head">
         <h2 id="profile-h">Seu perfil</h2>
-        <span class="chip" id="rate">R$ 17,50 / hora</span>
+        <span class="chip" id="rate">Sem salário</span>
       </div>
       <div class="fields">
         <div class="field">
@@ -73,9 +93,17 @@
           <label for="hours">Horas por dia</label>
           <input id="hours" type="number" inputmode="decimal" min="1" max="24" step="0.5" placeholder="8">
         </div>
-        <div class="field field--full">
-          <label for="commute">Trajeto por dia, ida e volta (min)</label>
+        <div class="field">
+          <label for="commute">Trajeto por dia (min)</label>
           <input id="commute" type="number" inputmode="numeric" min="0" max="600" step="10" placeholder="0">
+        </div>
+        <div class="field">
+          <label for="currency">Moeda</label>
+          <select id="currency">
+            <option value="BRL">Real (R$)</option>
+            <option value="USD">Dólar (US$)</option>
+            <option value="EUR">Euro (€)</option>
+          </select>
         </div>
         <div class="field field--full">
           <span class="field__label" id="unit-l">Mostrar o tempo em</span>
@@ -87,7 +115,7 @@
           </div>
         </div>
       </div>
-      <p class="note" id="note">171 horas de trabalho por mês na escala 5x2.</p>
+      <p class="note" id="note">171 horas por mês na escala 5x2.</p>
     </section>
 
     <section class="opts" aria-label="Opções">
@@ -96,22 +124,38 @@
         <input type="checkbox" id="pause" role="switch" checked>
         <span class="switch__track" aria-hidden="true"></span>
       </label>
+      <div class="field field--inline">
+        <label for="cart-pct">Diálogo a partir de</label>
+        <span class="suffix"><input id="cart-pct" type="number" inputmode="numeric" min="0" max="100" step="1" placeholder="10"><span>% do salário</span></span>
+      </div>
+      <p class="note note--tight">Abaixo disso, só uma faixa discreta no topo do carrinho.</p>
       <label class="switch switch--row">
-        <span><b>Em outras lojas</b><small>Lê o preço que qualquer loja publica para buscadores. Pede permissão para ler sites.</small></span>
+        <span><b>Em outras lojas</b><small>Mostra a etiqueta em qualquer loja que publique o preço para buscadores. Pede permissão para ler sites.</small></span>
         <input type="checkbox" id="any-store" role="switch">
         <span class="switch__track" aria-hidden="true"></span>
       </label>
+      <label class="switch switch--row">
+        <span><b>Vistos recentemente</b><small>Guarda neste aparelho os últimos 20 produtos que você abriu. Nada é enviado.</small></span>
+        <input type="checkbox" id="history" role="switch">
+        <span class="switch__track" aria-hidden="true"></span>
+      </label>
+      <details class="more" id="history-box" hidden>
+        <summary>Ver os produtos</summary>
+        <ul class="plain" id="history-list"></ul>
+        <button type="button" class="btn-ghost" id="history-clear">Apagar a lista</button>
+      </details>
     </section>
   </main>
 
   <footer class="foot">
-    <a href="https://igorgmnzmonte.github.io/WorthMyTime/" target="_blank" rel="noopener">Simular parcelas e assinaturas no site</a>
-    <p class="note">Abrir o site com a extensão instalada copia o perfil de lá para cá.</p>
+    <a href="https://igorgmnzmonte.github.io/WorthMyTime/" target="_blank" rel="noopener">Simular financiamentos e assinaturas no site</a>
+    <p class="note">O perfil é o mesmo do site: abrir o site com a extensão instalada sincroniza os dois.</p>
   </footer>
 
   <script src="../scripts/shared.js"></script>
   <script src="../scripts/core.js"></script>
   <script src="../scripts/storage.js"></script>
+  <script src="profile-form.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>
