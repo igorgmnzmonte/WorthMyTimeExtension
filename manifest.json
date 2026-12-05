@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "WorthMyTime",
-  "version": "2.0.0",
-  "description": "Veja quanto tempo de trabalho custa cada preço na Amazon, no Mercado Livre, na Shopee e no AliExpress.",
+  "name": "__MSG_extName__",
+  "version": "4.0.0",
+  "description": "__MSG_extDescription__",
   "homepage_url": "https://igorgmnzmonte.github.io/WorthMyTime/",
   "icons": {
     "16": "icons/icon16.png",
@@ -11,7 +11,7 @@
     "128": "icons/icon128.png"
   },
   "action": {
-    "default_title": "WorthMyTime",
+    "default_title": "__MSG_extName__",
     "default_popup": "popup/popup.html",
     "default_icon": {
       "16": "icons/icon16.png",
@@ -27,10 +27,44 @@
         "*://*.aliexpress.com/*",
         "*://*.aliexpress.us/*"
       ],
-      "js": ["scripts/core.js", "scripts/storage.js", "scripts/sites.js", "scripts/content.js"],
-      "css": ["scripts/content.css"],
+      "js": [
+        "scripts/shared.js",
+        "scripts/core.js",
+        "scripts/storage.js",
+        "scripts/sites.js",
+        "scripts/content.js",
+        "scripts/pause.js",
+        "scripts/product.js"
+      ],
       "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://igorgmnzmonte.github.io/WorthMyTime/*"
+      ],
+      "js": [
+        "scripts/shared.js",
+        "scripts/core.js",
+        "scripts/storage.js",
+        "scripts/site-sync.js"
+      ],
+      "run_at": "document_start"
     }
   ],
-  "permissions": ["storage"]
+  "permissions": [
+    "storage",
+    "alarms",
+    "notifications",
+    "activeTab",
+    "scripting",
+    "contextMenus"
+  ],
+  "background": {
+    "service_worker": "scripts/background.js"
+  },
+  "optional_host_permissions": [
+    "https://*/*"
+  ],
+  "minimum_chrome_version": "102",
+  "default_locale": "pt_BR"
 }

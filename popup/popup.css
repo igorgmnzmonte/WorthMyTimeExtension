@@ -230,3 +230,54 @@ h1, h2, p { margin: 0; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; }
 }
+
+/* ---------------------------------------------------------------- 3.0: espera de 72 horas e opções */
+.btn-wait {
+  width: 100%; height: 36px; margin-top: 12px; border: 1px solid var(--line); border-radius: var(--r-sm);
+  background: var(--bg); color: var(--ink); font: 600 13px var(--font-text); cursor: pointer;
+}
+.btn-wait:hover { background: var(--surface); }
+.btn-wait:focus-visible { outline: none; box-shadow: var(--focus); }
+
+.waitlist { padding: 16px 16px 0; }
+.wlist { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.wl { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.wl__name { font-size: 13px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wl__meta { font-size: 12px; color: var(--muted); }
+.wl__meta b { color: var(--good); font-weight: 600; }
+.wl__acts { display: flex; gap: 4px; }
+.wl__btn { height: 28px; padding: 0 10px; border: 1px solid var(--line); border-radius: 99px; background: var(--field); color: var(--ink); font: 500 12px var(--font-text); cursor: pointer; }
+.wl__btn--good { background: var(--good-soft); border-color: transparent; color: var(--good); }
+.wl__btn:focus-visible { outline: none; box-shadow: var(--focus); }
+
+.fields .field select#salary-type { font-size: 13px; }
+.opts { display: grid; gap: 10px; padding: 14px 16px 0; }
+.switch--row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; color: var(--ink); }
+.switch--row b { display: block; font-size: 13px; font-weight: 600; }
+.switch--row small { display: block; margin-top: 2px; font-size: 12px; font-weight: 400; color: var(--muted); }
+.foot .note { margin-top: 6px; }
+
+/* ---------------------------------------------------------------- 3.5–4.0: leitura da página, parcelas, histórico */
+.alert { margin: 0 8px 10px; padding: 10px 12px; border-radius: var(--r-sm); background: #fbefd9; color: #7a4f00; font-size: 12px; }
+.alert a { color: inherit; font-weight: 600; text-underline-offset: 2px; }
+.btn-ghost {
+  height: 32px; padding: 0 12px; border: 1px solid var(--line); border-radius: var(--r-sm);
+  background: transparent; color: var(--ink); font: 500 13px var(--font-text); cursor: pointer;
+}
+.btn-ghost:hover { background: var(--surface); }
+.btn-ghost:focus-visible { outline: none; box-shadow: var(--focus); }
+.readpage { display: grid; gap: 6px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.readpage .note { margin: 0; }
+.readpage .note:empty { display: none; }
+.more { margin-top: 12px; }
+.more summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--ink); }
+.more summary:focus-visible { outline: none; border-radius: 4px; box-shadow: var(--focus); }
+.more[open] summary { margin-bottom: 10px; }
+.fields--3 { grid-template-columns: 1.3fr .8fr 1fr; }
+.note--tight { margin-top: 4px; }
+.plain { margin: 0 0 8px; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 12px; }
+.plain a { color: var(--ink); text-underline-offset: 2px; }
+.field--inline { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.field--inline label { font-size: 13px; font-weight: 600; color: var(--ink); }
+.suffix { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+.suffix input { width: 64px; height: 32px; }

@@ -1,0 +1,5 @@
+{
+  "extName": { "message": "WorthMyTime", "description": "Nome da extensão" },
+  "extDescription": { "message": "Veja quanto tempo de trabalho custa cada preço, espere 72 horas antes de comprar e use o mesmo perfil do site WorthMyTime.", "description": "Descrição na loja (até 132 caracteres)" },
+  "menuCost": { "message": "Ver o custo desta página em tempo de trabalho", "description": "Item do menu de contexto" }
+}

@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bem-vindo ao WorthMyTime</title>
+  <link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../popup/popup.css">
+  <link rel="stylesheet" href="welcome.css">
+</head>
+<body class="welcome">
+  <main class="wrap">
+    <header class="hero">
+      <p class="brand"><img src="../icons/icon.svg" alt="" width="28" height="28">WorthMyTime</p>
+      <h1>Quanto vale uma hora da sua vida?</h1>
+      <p class="lead">Preencha o perfil uma vez. A partir daí, cada preço na Amazon, no Mercado Livre, na Shopee e no AliExpress
+        mostra quanto tempo de trabalho ele custa.</p>
+    </header>
+
+    <div class="grid">
+      <section class="card profile" aria-labelledby="profile-h">
+        <div class="profile__head">
+          <h2 id="profile-h">Seu perfil</h2>
+          <span class="chip is-off" id="rate">Sem salário</span>
+        </div>
+        <div class="fields">
+          <div class="field field--full">
+            <label for="salary">Salário mensal (R$)</label>
+            <input id="salary" type="number" inputmode="decimal" min="0" step="50" placeholder="3000" autofocus>
+          </div>
+          <div class="field">
+            <label for="salary-type">Esse valor é</label>
+            <select id="salary-type">
+              <option value="net">Líquido</option>
+              <option value="gross">Bruto CLT</option>
+              <option value="gross-vt">Bruto CLT + VT</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="currency">Moeda</label>
+            <select id="currency">
+              <option value="BRL">Real (R$)</option>
+              <option value="USD">Dólar (US$)</option>
+              <option value="EUR">Euro (€)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="scale">Escala</label>
+            <select id="scale">
+              <option value="5x2">5x2, cinco dias</option>
+              <option value="6x1">6x1, seis dias</option>
+              <option value="12x36">12x36, plantões</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="hours">Horas por dia</label>
+            <input id="hours" type="number" inputmode="decimal" min="1" max="24" step="0.5" placeholder="8">
+          </div>
+          <div class="field field--full">
+            <label for="commute">Trajeto por dia, ida e volta (min)</label>
+            <input id="commute" type="number" inputmode="numeric" min="0" max="600" step="10" placeholder="0">
+          </div>
+        </div>
+        <p class="note" id="note"></p>
+        <p class="note">Já preencheu no site? <a id="from-site" href="https://igorgmnzmonte.github.io/WorthMyTime/" target="_blank" rel="noopener">Abra o site</a>
+          com a extensão instalada e o perfil vem de lá.</p>
+      </section>
+
+      <aside class="preview" aria-labelledby="preview-h">
+        <h2 id="preview-h">Como aparece nas lojas</h2>
+        <div class="shop" aria-hidden="true">
+          <div class="shop__img"></div>
+          <p class="shop__name">Fone de ouvido sem fio</p>
+          <p class="shop__price">R$ 199,90 <span class="tag" id="tag"><svg viewBox="0 0 12 12"><circle cx="6" cy="6" r="4.75"/><path d="M6 3.6V6l1.6 1.2"/></svg><span id="tag-text">—</span></span></p>
+        </div>
+        <p class="note" id="example" aria-live="polite">Preencha o salário para ver o exemplo.</p>
+        <ul class="facts">
+          <li>Preços riscados e valores de parcela ficam de fora.</li>
+          <li>No carrinho, um aviso sugere esperar 72 horas antes de comprar.</li>
+          <li>Tudo pode ser mudado depois, no ícone da extensão.</li>
+        </ul>
+      </aside>
+    </div>
+
+    <section class="privacy" id="privacy" aria-labelledby="privacy-h">
+      <h2 id="privacy-h">Privacidade</h2>
+      <p>Nada sai do seu navegador. O perfil fica no armazenamento do Chrome, a lista de espera fica neste aparelho,
+        e a extensão não faz requisições nem usa analytics.</p>
+    </section>
+
+    <button type="button" class="done" id="done">Pronto</button>
+  </main>
+
+  <script src="../scripts/shared.js"></script>
+  <script src="../scripts/core.js"></script>
+  <script src="../scripts/storage.js"></script>
+  <script src="../popup/profile-form.js"></script>
+  <script src="welcome.js"></script>
+</body>
+</html>
