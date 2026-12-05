@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "WorthMyTime",
+  "name": "__MSG_extName__",
   "version": "3.0.0",
-  "description": "Veja quanto tempo de trabalho custa cada preço, espere 72 horas antes de comprar e use o mesmo perfil do site WorthMyTime.",
+  "description": "__MSG_extDescription__",
   "homepage_url": "https://igorgmnzmonte.github.io/WorthMyTime/",
   "icons": {
     "16": "icons/icon16.png",
@@ -11,7 +11,7 @@
     "128": "icons/icon128.png"
   },
   "action": {
-    "default_title": "WorthMyTime",
+    "default_title": "__MSG_extName__",
     "default_popup": "popup/popup.html",
     "default_icon": {
       "16": "icons/icon16.png",
@@ -68,5 +68,6 @@
   "optional_host_permissions": [
     "https://*/*"
   ],
-  "minimum_chrome_version": "102"
+  "minimum_chrome_version": "102",
+  "default_locale": "pt_BR"
 }
