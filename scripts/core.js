@@ -138,6 +138,20 @@
     };
   }
 
+  /** O que copiar do site para a extensão: só quando o site é mais novo e o perfil está em reais
+      (o site só conhece reais; trazer R$ 5.000 para um perfil em euros multiplicaria tudo). */
+  function pullFromSite(current, raw) {
+    if (current.currency !== 'BRL') return null;
+    const patch = fromSite(raw);
+    return patch && patch.updatedAt > current.updatedAt ? patch : null;
+  }
+
+  /** Abrir a página de boas-vindas? Na instalação e, numa atualização, se ainda não há salário
+      (quem vinha da 1.1 sem preencher via a conta com R$ 3.000; agora não veria nada sem saber por quê). */
+  function needsWelcome(reason, profile) {
+    return reason === 'install' || (reason === 'update' && !(profile.salary > 0));
+  }
+
   /* ---------------------------------------------------------------- preço por dados estruturados */
   /** Acha o preço em reais de um produto nos blocos JSON-LD da página (schema.org Product/Offer).
       Recebe os objetos já lidos; devolve o menor preço em BRL, ou null. */
@@ -183,7 +197,8 @@
   };
   /** O aviso do carrinho: nenhum, a faixa discreta no topo, ou o diálogo (a partir do limite do perfil). */
   function cartAlertLevel(total, profile) {
-    if (!profile.enabled || !profile.pause || !(hourly(profile) > 0)) return 'none';
+    // as lojas onde a pausa roda cobram em reais: com salário em outra moeda, a conta não faria sentido
+    if (!profile.enabled || !profile.pause || profile.currency !== 'BRL' || !(hourly(profile) > 0)) return 'none';
     if (!(total > 0)) return 'strip';
     return salaryShare(total, profile) >= profile.cartAlertPct / 100 ? 'modal' : 'strip';
   }
@@ -281,7 +296,7 @@
     DEFAULTS, SCALES, UNITS, SALARY_TYPES, CURRENCIES,
     normalize, monthlyHours, hourly, netSalary, workHours, inUnit,
     formatShort, formatLong, parseBRL, migrateLegacy, num1, brl, money,
-    fromSite, priceFromLd, isCheckout, shared: S,
+    fromSite, pullFromSite, needsWelcome, priceFromLd, isCheckout, shared: S,
     salaryShare, tier, cartAlertLevel, parseInstallment, installmentInfo,
     isProductPage, isListingPage, topRoots, savedText,
     recordScan, brokenStores, issueUrl, pushHistory, toSite

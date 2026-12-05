@@ -169,3 +169,26 @@ test('preço estruturado na moeda pedida', () => {
   assert.equal(WMT.priceFromLd(ld, 'USD'), 99);
   assert.equal(WMT.priceFromLd(ld), null);
 });
+
+// ---------------------------------------------------------------- revisão final
+test('revisão: a pausa no carrinho respeita a moeda (lojas brasileiras cobram em reais)', () => {
+  assert.equal(WMT.cartAlertLevel(300, { ...base, currency: 'USD' }), 'none');
+  assert.equal(WMT.cartAlertLevel(300, { ...base, currency: 'EUR' }), 'none');
+});
+
+test('revisão: o salário do site (sempre em reais) só entra num perfil em reais', () => {
+  const site = { salary: 5000, salaryType: 'net', scale: '5x2', hours: 8, commute: 0, updatedAt: 500 };
+  const eur = WMT.normalize({ salary: 2500, currency: 'EUR', updatedAt: 100 });
+  assert.equal(WMT.pullFromSite(eur, site), null);
+  const brl = WMT.normalize({ salary: 2500, updatedAt: 100 });
+  assert.equal(WMT.pullFromSite(brl, site).salary, 5000);
+  assert.equal(WMT.pullFromSite({ ...brl, updatedAt: 600 }, site), null); // extensão mais nova
+  assert.equal(WMT.pullFromSite(brl, null), null);
+});
+
+test('revisão: boas-vindas na instalação e na atualização de quem ainda não tem salário', () => {
+  assert.equal(WMT.needsWelcome('install', base), true);
+  assert.equal(WMT.needsWelcome('update', WMT.normalize({ salary: 0 })), true);
+  assert.equal(WMT.needsWelcome('update', base), false);
+  assert.equal(WMT.needsWelcome('chrome_update', WMT.normalize({ salary: 0 })), false);
+});

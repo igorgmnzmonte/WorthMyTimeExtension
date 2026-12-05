@@ -17,8 +17,8 @@
     const raw = readSite();
     if (raw === undefined) return;
     const current = await WMT.loadProfile();
-    const patch = WMT.fromSite(raw);
-    if (patch && patch.updatedAt > current.updatedAt) {
+    const patch = WMT.pullFromSite(current, raw);
+    if (patch) {
       await WMT.saveProfile({ ...current, ...patch }, false);
       return;
     }

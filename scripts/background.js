@@ -110,7 +110,10 @@ chrome.runtime.onInstalled.addListener((details) => {
     id: MENU_ID, contexts: ['page', 'selection'],
     title: chrome.i18n.getMessage('menuCost') || 'Ver o custo desta página em tempo de trabalho'
   }));
-  // na primeira instalação, a página de boas-vindas pede o perfil (sem salário, a extensão não mostra nada)
-  if (details.reason === 'install') chrome.tabs.create({ url: chrome.runtime.getURL('pages/welcome.html') });
+  // a página de boas-vindas pede o perfil: na instalação e na atualização de quem ainda não tem salário
+  // (sem salário, a extensão não mostra nada)
+  WMT.loadProfile().then((p) => {
+    if (WMT.needsWelcome(details.reason, p)) chrome.tabs.create({ url: chrome.runtime.getURL('pages/welcome.html') });
+  }).catch(console.error);
 });
 chrome.runtime.onStartup.addListener(boot);

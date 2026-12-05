@@ -111,7 +111,8 @@
     if (!active() || !document.body) { pending.clear(); return; }
     WMT.currency = profile.currency;
     prune();
-    if (full) {
+    // fora das lojas conhecidas o leitor olha a página inteira (JSON-LD): uma leitura por rodada basta
+    if (full || !known) {
       full = false;
       pending.clear();
       apply(site.find(document.body));
@@ -184,8 +185,11 @@
 
   /* ---------------------------------------------------------------- início */
   WMT.onProfileChange((next) => {
+    const currencyChanged = profile && profile.currency !== next.currency;
     profile = next;
     if (!active()) { clearAll(); return; }
+    // outra moeda muda quais preços valem: recomeça do zero em vez de reaproveitar etiquetas
+    if (currencyChanged) clearAll();
     badges.forEach((badge) => render(badge, Number(badge.dataset.price)));
     fullScan();
   });

@@ -1,7 +1,9 @@
 """Teste ponta a ponta dos scripts de conteúdo com chrome.* simulado. Uso: e2e.py REPO [grupo ...]"""
-import sys, pathlib, json
+import sys, pathlib, json, os, tempfile
 from playwright.sync_api import sync_playwright
 REPO = pathlib.Path(sys.argv[1]); GROUPS = set(sys.argv[2:])
+# capturas de tela vão para WMT_SHOTS ou uma pasta temporária, nunca para o repositório
+SHOTS = pathlib.Path(os.environ.get('WMT_SHOTS') or tempfile.mkdtemp(prefix='wmt-e2e-'))
 
 STUB = r"""
 (() => {
@@ -82,7 +84,7 @@ with sync_playwright() as p:
         expect(len(badges(pg)) == 4, 'volta para BRL: etiquetas voltam')
         pg.evaluate("__setProfile({...%s, enabled: false})" % json.dumps(PROFILE)); pg.wait_for_timeout(300)
         expect(len(badges(pg)) == 0, 'desligada: nenhuma etiqueta')
-        pg.screenshot(path=str(pathlib.Path(sys.argv[0]).parent.parent/'amazon.png'))
+        pg.screenshot(path=str(SHOTS/'amazon.png'))
         pg.close()
         pg = open_page(b, 'https://www.amazon.com.br/s?k=fone', AMAZON, sync={'profile': {**PROFILE, 'salary': 0}})
         expect(len(badges(pg)) == 0, 'sem salário: nenhuma etiqueta'); pg.close()
@@ -95,7 +97,25 @@ with sync_playwright() as p:
         pg.evaluate("""document.querySelector('shop-card').shadowRoot.append(Object.assign(document.createElement('div'), {innerHTML: '<span>R$</span><span>19,90</span>'}))""")
         pg.wait_for_timeout(800)
         expect(len(badges(pg)) == 3, 'mudança dentro de shadow root é lida')
-        pg.screenshot(path=str(pathlib.Path(sys.argv[0]).parent.parent/'shopee.png')); pg.close()
+        pg.screenshot(path=str(SHOTS/'shopee.png')); pg.close()
+    if run('other'):
+        LD = '<script type="application/ld+json">{"@type":"Product","name":"Relógio","offers":{"@type":"Offer","price":"899.00","priceCurrency":"BRL"}}</script>'
+        OTHER = LD + '<h1>Relógio</h1><div id="price">R$ 899,00</div>' + ''.join(f'<section><div><div><div><div class="area" id="a{i}"><span>texto {i}</span></div></div></div></div></section>' for i in range(5))
+        pg = open_page(b, 'https://loja.exemplo.com.br/produto/1', OTHER)
+        expect(len(badges(pg)) == 1, 'outra loja: etiqueta no preço do JSON-LD')
+        # vários trechos mudando ao mesmo tempo (carrossel, cronômetro): uma leitura da página por rodada, não uma por trecho
+        pg.wait_for_timeout(1000)  # deixa terminar a leitura inicial
+        pg.evaluate("window.__parses = 0; const jp = JSON.parse; JSON.parse = function (...a) { if (String(a[0]).includes('@type')) window.__parses++; return jp.apply(this, a); }")
+        pg.wait_for_timeout(900)
+        expect(pg.evaluate('window.__parses') == 0, 'outra loja: página parada não é relida (sem laço com a própria etiqueta)')
+        pg.evaluate("document.querySelectorAll('.area').forEach((el, i) => { const d = document.createElement('p'); d.textContent = 'novo ' + i; el.firstElementChild.append(d); })")
+        pg.wait_for_timeout(900)
+        n = pg.evaluate('window.__parses')
+        expect(n <= 1, f'outra loja: mudanças em 5 trechos leem a página uma vez ({n} leituras do JSON-LD)')
+        pg.evaluate("__setProfile({...%s, currency: 'USD'})" % json.dumps(PROFILE)); pg.wait_for_timeout(900)
+        bs = badges(pg); print(bs)
+        expect(len(bs) == 0, 'outra loja: trocar para USD com preço em reais tira a etiqueta')
+        pg.close()
     if run('pause'):
         PAUSE = CONTENT + ['scripts/pause.js']
         AMZ_CART = """<div id="sc-active-cart"><span class="a-price"><span class="a-offscreen">R$ 1.299,00</span></span></div>
@@ -106,7 +126,12 @@ with sync_playwright() as p:
         pn = pg.evaluate(PANEL); print(pn)
         expect(pn and pn['mode'] == 'modal', 'carrinho acima do limite: diálogo')
         expect(pn and 'R$ 1.299,00' in pn['text'] and '4.000' not in pn['text'], 'total certo, não a recomendação')
-        pg.screenshot(path=str(pathlib.Path(sys.argv[0]).parent.parent/'pause-modal.png'))
+        pg.screenshot(path=str(SHOTS/'pause-modal.png'))
+        pg.close()
+        pg = open_page(b, 'https://www.amazon.com.br/gp/cart/view.html', AMZ_CART, scripts=PAUSE, sync={'profile': {**PROFILE, 'currency': 'USD'}}); pg.wait_for_timeout(1700)
+        expect(pg.evaluate(PANEL) is None, 'moeda USD: carrinho em reais não mostra a pausa')
+        pg.close()
+        pg = open_page(b, 'https://www.amazon.com.br/gp/cart/view.html', AMZ_CART, scripts=PAUSE); pg.wait_for_timeout(1700)
         pg.evaluate("document.querySelector('wmt-panel[data-kind=pause]').shadowRoot.querySelector('.wait').click()"); pg.wait_for_timeout(300)
         w = pg.evaluate("__areas.local.wait"); print(w)
         expect(w and w['items'][0]['price'] == 1299, 'esperar 72 h grava o total')
@@ -115,7 +140,7 @@ with sync_playwright() as p:
         pg = open_page(b, 'https://shopee.com.br/cart', LABEL, scripts=PAUSE); pg.wait_for_timeout(1700)
         pn = pg.evaluate(PANEL); print(pn)
         expect(pn and pn['mode'] == 'strip' and 'R$ 250,00' in pn['text'], 'abaixo do limite: faixa com o total')
-        pg.screenshot(path=str(pathlib.Path(sys.argv[0]).parent.parent/'pause-strip.png'))
+        pg.screenshot(path=str(SHOTS/'pause-strip.png'))
         pg.evaluate("document.querySelector('wmt-panel[data-kind=pause]').shadowRoot.querySelector('.close').click()"); pg.wait_for_timeout(100)
         expect(pg.evaluate(PANEL) is None, 'faixa pode ser fechada')
         pg.close()
@@ -143,7 +168,7 @@ with sync_playwright() as p:
         expect(t is not None and pg.evaluate("document.querySelectorAll('wmt-panel[data-kind=product]').length") == 1, 'painel aparece uma vez')
         expect(t and '6,3 horas' in t and '1,8% ao mês' in t and 'R$ 100,00' in t, 'parcela: horas por mês e juros embutidos')
         expect(pg.evaluate("document.querySelector('wmt-panel[data-kind=product]').previousElementSibling?.localName") == 'wmt-time', 'painel logo depois da etiqueta do preço')
-        pg.screenshot(path=str(pathlib.Path(sys.argv[0]).parent.parent/'product.png'))
+        pg.screenshot(path=str(SHOTS/'product.png'))
         pg.evaluate("document.querySelector('wmt-panel[data-kind=product]').shadowRoot.querySelector('button').click()"); pg.wait_for_timeout(300)
         w = pg.evaluate('__areas.local.wait'); print(w)
         expect(w and w['items'][0]['name'] == 'Echo Dot 5ª geração' and w['items'][0]['price'] == 1000, 'espera grava nome e preço do produto')
