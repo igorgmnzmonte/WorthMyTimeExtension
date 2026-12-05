@@ -95,20 +95,21 @@
 
   /* ---------------------------------------------------------------- ler esta página */
   els.readPage.addEventListener('click', async () => {
-    const p = profile();
-    if (!WMT.hourly(p)) { els.readStatus.textContent = 'Preencha o salário no seu perfil primeiro.'; return; }
+    let tab = null, host = '';
+    try {
+      [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+      host = new URL(tab?.url || '').hostname;
+    } catch { /* sem aba ou sem endereço: a injeção decide */ }
+    // desligada, sem salário ou com a moeda errada para a loja: diz por quê, sem injetar nada
+    const block = WMT.readPageBlock(profile(), host);
+    if (block) { els.readStatus.textContent = WMT.readPageMessage(block, null); return; }
     els.readStatus.textContent = 'Lendo…';
     let res = null;
     try {
-      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
       if (!tab?.id) throw new Error('sem aba');
       res = await chrome.runtime.sendMessage({ type: 'inject', tabId: tab.id });
     } catch { res = { ok: false }; }
-    els.readStatus.textContent = !res?.ok
-      ? 'Esta página não pode ser lida. Páginas do navegador e da loja de extensões são protegidas.'
-      : res.found
-        ? 'Pronto: a etiqueta está na página.'
-        : 'Esta página não publica um preço que a extensão consiga ler.';
+    els.readStatus.textContent = WMT.readPageMessage(null, res) || 'Pronto: a etiqueta está na página.';
   });
 
   /* ---------------------------------------------------------------- lista de espera */

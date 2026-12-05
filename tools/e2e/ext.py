@@ -58,7 +58,8 @@ with sync_playwright() as p:
         pg.close()
         OTHER = '''<!doctype html><meta charset=utf-8><script type="application/ld+json">{"@type":"Product","name":"Cadeira","offers":{"@type":"Offer","price":"899.00","priceCurrency":"BRL"}}</script>
 <body style="font-family:Arial;padding:20px"><h1>Cadeira</h1><p style="font-size:28px">R$ 899,00</p></body>'''
-        ctx.route('https://loja.exemplo.com.br/**', lambda r: r.fulfill(status=200, content_type='text/html', body=OTHER))
+        EMPTY = '<!doctype html><meta charset=utf-8><body><h1>Sobre nós</h1></body>'
+        ctx.route('https://loja.exemplo.com.br/**', lambda r: r.fulfill(status=200, content_type='text/html', body=EMPTY if 'vazio' in r.request.url else OTHER))
         pg = ctx.new_page(); pg.goto('https://loja.exemplo.com.br/cadeira'); pg.wait_for_timeout(500)
         expect(pg.evaluate(COUNT) == 0, 'loja fora da lista: nada sem pedir')
         tab = sw.evaluate("chrome.tabs.query({}).then(t => Math.max(...t.map(x => x.id)))")
@@ -66,6 +67,26 @@ with sync_playwright() as p:
         expect(res.get('ok') and res.get('found') == 1 and pg.evaluate(COUNT) == 1 and pg.evaluate("document.querySelector('wmt-time').dataset.price") == '899', f'loja fora da lista sob demanda: preço do JSON-LD ({res})')
         pg.screenshot(path=str(OUT/'ext-other.png'))
         pg.close()
+        # menu de contexto numa página sem preço: avisa em vez de não fazer nada
+        pg = ctx.new_page(); pg.goto('https://loja.exemplo.com.br/vazio'); pg.wait_for_timeout(300)
+        tab = sw.evaluate("chrome.tabs.query({}).then(t => Math.max(...t.map(x => x.id)))")
+        msg = sw.evaluate(f"readFromMenu({{id: {tab}, url: 'https://loja.exemplo.com.br/vazio'}})")
+        notes = sw.evaluate("new Promise(r => chrome.notifications.getAll(r))")
+        print('menu', msg, notes)
+        expect(msg and 'não publica um preço' in msg and 'wmt-menu' in notes, f'menu sem preço: notificação explica ({msg})')
+        sw.evaluate("chrome.storage.sync.set({profile: %s})" % json.dumps({**PROFILE, 'enabled': False, 'updatedAt': 50}))
+        msg = sw.evaluate(f"readFromMenu({{id: {tab}, url: 'https://loja.exemplo.com.br/vazio'}})")
+        expect(msg and 'desligada' in msg, f'menu com a extensão desligada: diz por quê ({msg})')
+        sw.evaluate("chrome.storage.sync.set({profile: %s})" % json.dumps({**PROFILE, 'updatedAt': 51}))
+        pg.close()
+        # a notificação de 72 horas aparece de verdade (o ícone precisa de um endereço que o service worker resolva)
+        sw.evaluate("chrome.storage.local.set({wait: {items: [{id: 'n1', name: 'Fone', price: 300, url: 'https://loja.exemplo.com.br/fone', at: Date.now() - 73 * 3600e3}], saved: {hours: 0, money: 0, count: 0, recent: []}}})")
+        try:
+            sw.evaluate("notifyReady({name: 'wait:n1'})"); err = None
+        except Exception as e:
+            err = str(e).splitlines()[0]
+        notes = sw.evaluate("new Promise(r => chrome.notifications.getAll(r))")
+        expect(err is None and 'wait:n1' in notes, f'notificação de 72 horas é criada ({err}, {notes})')
     if run('popup'):
         sw.evaluate("chrome.storage.sync.clear().then(() => chrome.storage.local.clear())")
         pg = ctx.new_page(); pg.set_viewport_size({'width': 340, 'height': 900})

@@ -25,9 +25,8 @@ CONTENT = ['scripts/shared.js', 'scripts/core.js', 'scripts/storage.js', 'script
 PROFILE = {'salary': 3000, 'scale': '5x2', 'hours': 8, 'unit': 'auto', 'enabled': True, 'pause': True, 'updatedAt': 1}
 
 def html(body, scripts=CONTENT, head=''):
-    css = (REPO/'scripts/content.css').read_text()
     js = ''.join(f'<script>{(REPO/s).read_text()}</script>' for s in scripts)
-    return f'<!doctype html><meta charset=utf-8>{head}<style>{css}</style><body style="padding:20px;font-family:Arial">{body}{js}</body>'
+    return f'<!doctype html><meta charset=utf-8>{head}<body style="padding:20px;font-family:Arial">{body}{js}</body>'
 
 fails, errors = [], []
 def expect(cond, msg):
@@ -97,6 +96,7 @@ with sync_playwright() as p:
         pg.evaluate("""document.querySelector('shop-card').shadowRoot.append(Object.assign(document.createElement('div'), {innerHTML: '<span>R$</span><span>19,90</span>'}))""")
         pg.wait_for_timeout(800)
         expect(len(badges(pg)) == 3, 'mudança dentro de shadow root é lida')
+        expect(pg.evaluate("globalThis.__wmtContent?.count?.()") == 3, 'contagem de etiquetas inclui as que estão em shadow roots')
         pg.screenshot(path=str(SHOTS/'shopee.png')); pg.close()
     if run('other'):
         LD = '<script type="application/ld+json">{"@type":"Product","name":"Relógio","offers":{"@type":"Offer","price":"899.00","priceCurrency":"BRL"}}</script>'
@@ -104,6 +104,13 @@ with sync_playwright() as p:
         pg = open_page(b, 'https://loja.exemplo.com.br/produto/1', OTHER)
         expect(len(badges(pg)) == 1, 'outra loja: etiqueta no preço do JSON-LD')
         # vários trechos mudando ao mesmo tempo (carrossel, cronômetro): uma leitura da página por rodada, não uma por trecho
+        pg.close()
+        pg = open_page(b, 'https://loja.exemplo.com.br/produto/2', LD + '<h1>Relógio</h1><p>Preço na sacola</p>')
+        fl = pg.evaluate("(() => { const f = document.querySelector('.wmt-float'); return f && { pos: getComputedStyle(f).position, n: f.querySelectorAll('wmt-time').length }; })()")
+        expect(fl and fl['pos'] == 'fixed' and fl['n'] == 1, f'preço sem elemento na página: etiqueta no canto da tela, sem CSS externo ({fl})')
+        expect(not (REPO/'scripts/content.css').exists(), 'sem content.css: nada de CSS injetado na página da loja')
+        pg.close()
+        pg = open_page(b, 'https://loja.exemplo.com.br/produto/1', OTHER)
         pg.wait_for_timeout(1000)  # deixa terminar a leitura inicial
         pg.evaluate("window.__parses = 0; const jp = JSON.parse; JSON.parse = function (...a) { if (String(a[0]).includes('@type')) window.__parses++; return jp.apply(this, a); }")
         pg.wait_for_timeout(900)
@@ -141,8 +148,14 @@ with sync_playwright() as p:
         pn = pg.evaluate(PANEL); print(pn)
         expect(pn and pn['mode'] == 'strip' and 'R$ 250,00' in pn['text'], 'abaixo do limite: faixa com o total')
         pg.screenshot(path=str(SHOTS/'pause-strip.png'))
+        expect(pg.evaluate("!!document.querySelector('wmt-panel[data-kind=pause]').shadowRoot.querySelector('[role=status]')?.textContent.replace(/\\s+/g, ' ').includes('R$ 250,00')"), 'faixa anunciada a leitores de tela (role=status)')
         pg.evaluate("document.querySelector('wmt-panel[data-kind=pause]').shadowRoot.querySelector('.close').click()"); pg.wait_for_timeout(100)
         expect(pg.evaluate(PANEL) is None, 'faixa pode ser fechada')
+        pg.close()
+        pg = open_page(b, 'https://shopee.com.br/cart', LABEL, scripts=PAUSE); pg.wait_for_timeout(1700)
+        expect(pg.evaluate(PANEL) is not None, 'faixa aberta antes de desligar')
+        pg.evaluate("__setProfile({...%s, pause: false})" % json.dumps(PROFILE)); pg.wait_for_timeout(300)
+        expect(pg.evaluate(PANEL) is None, 'desligar a pausa com a faixa aberta fecha a faixa')
         pg.close()
         pg = open_page(b, 'https://shopee.com.br/cart', '<div class="item"><span>R$</span><span>99,00</span></div>', scripts=PAUSE); pg.wait_for_timeout(1700)
         pn = pg.evaluate(PANEL); print(pn)
@@ -223,10 +236,24 @@ with sync_playwright() as p:
         entry = [c for c in man['content_scripts'] if any('github.io' in m for m in c['matches'])][0]
         expect(entry.get('run_at') == 'document_start', 'sincronização roda antes do app do site')
     if run('health'):
-        pg = open_page(b, 'https://www.amazon.com.br/s?k=fone', '<p>nada</p>', local={'health': {'www.amazon.com.br': {'best': 30, 'zeros': 2, 'at': 1}}})
+        HL = {'health': {'www.amazon.com.br': {'best': 30, 'zeros': 2, 'at': 1}}}
+        pg = open_page(b, 'https://www.amazon.com.br/s?k=fone', '<div class="novo-card"><span class="preco-novo">R$ 99,90</span></div>', local=HL)
         pg.wait_for_timeout(8800)
         h = pg.evaluate("__areas.local.health"); print(h)
-        expect(h['www.amazon.com.br']['zeros'] == 3, 'busca sem preços conta uma falha')
+        expect(h['www.amazon.com.br']['zeros'] == 3, 'busca com preços que a extensão não lê conta uma falha')
+        pg.close()
+        pg = open_page(b, 'https://www.amazon.com.br/s?k=xyzzy', '<p>Nenhum resultado para xyzzy.</p>', local=HL)
+        pg.wait_for_timeout(8800)
+        h = pg.evaluate("__areas.local.health"); print(h)
+        expect(h['www.amazon.com.br']['zeros'] == 2, 'busca sem nenhum resultado não conta como loja quebrada')
+        pg.close()
+        # etiquetas da página anterior (SPA) não escondem uma quebra
+        pg = open_page(b, 'https://www.amazon.com.br/s?k=fone', AMAZON, local=HL)
+        pg.wait_for_timeout(300)
+        pg.evaluate("document.querySelectorAll('.s-result-item').forEach(e => e.remove()); document.body.insertAdjacentHTML('beforeend', '<span class=preco-novo>R$ 5,00</span>'); history.pushState({}, '', '/s?k=outra')")
+        pg.wait_for_timeout(8800)
+        h = pg.evaluate("__areas.local.health"); print(h)
+        expect(h['www.amazon.com.br']['zeros'] == 3, 'etiquetas que saíram da página não contam na saúde')
         pg.close()
         pg = open_page(b, 'https://www.amazon.com.br/dp/B0C1234567', '<p>nada</p>')
         pg.wait_for_timeout(8800)

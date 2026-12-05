@@ -182,6 +182,32 @@
     [/(^|\.)aliexpress\.(com|us)$/, /\/(p\/shoppingcart|shoppingcart|checkout|p\/trade\/confirm)/]
   ];
   /** A página é um carrinho ou a finalização de compra de uma loja conhecida? */
+  /** As lojas com leitor próprio (as mesmas de sites.js e do manifest). Todas cobram em reais. */
+  const KNOWN_STORE = /(^|\.)(amazon\.com\.br|mercadolivre\.com\.br|shopee\.com\.br|aliexpress\.(com|us))$/;
+  const isKnownStore = (host) => KNOWN_STORE.test(String(host || ''));
+
+  /** Por que "ler esta página" não mostraria nada, antes de tentar: 'salary', 'off', 'currency' ou null. */
+  function readPageBlock(profile, host) {
+    if (!(hourly(profile) > 0)) return 'salary';
+    if (!profile.enabled) return 'off';
+    if (profile.currency !== 'BRL' && isKnownStore(host)) return 'currency';
+    return null;
+  }
+
+  const READ_PAGE_TEXT = {
+    salary: 'Preencha o salário no seu perfil primeiro.',
+    off: 'A extensão está desligada. Ligue "Nas lojas" no popup para ver as etiquetas.',
+    currency: 'Esta loja cobra em reais e o seu perfil está em outra moeda. Mude a moeda no perfil para ver as etiquetas.',
+    protected: 'Esta página não pode ser lida. Páginas do navegador e da loja de extensões são protegidas.',
+    notFound: 'Esta página não publica um preço que a extensão consiga ler.'
+  };
+  /** O que dizer depois de "ler esta página" (popup ou menu); null quando a etiqueta apareceu. */
+  function readPageMessage(block, res) {
+    if (block) return READ_PAGE_TEXT[block];
+    if (!res?.ok) return READ_PAGE_TEXT.protected;
+    return res.found ? null : READ_PAGE_TEXT.notFound;
+  }
+
   const isCheckout = (host, path) => CHECKOUT.some(([h, p]) => h.test(host) && p.test(path));
 
   /* ---------------------------------------------------------------- peso do preço */
@@ -296,7 +322,7 @@
     DEFAULTS, SCALES, UNITS, SALARY_TYPES, CURRENCIES,
     normalize, monthlyHours, hourly, netSalary, workHours, inUnit,
     formatShort, formatLong, parseBRL, migrateLegacy, num1, brl, money,
-    fromSite, pullFromSite, needsWelcome, priceFromLd, isCheckout, shared: S,
+    fromSite, pullFromSite, needsWelcome, priceFromLd, isCheckout, isKnownStore, readPageBlock, readPageMessage, shared: S,
     salaryShare, tier, cartAlertLevel, parseInstallment, installmentInfo,
     isProductPage, isListingPage, topRoots, savedText,
     recordScan, brokenStores, issueUrl, pushHistory, toSite

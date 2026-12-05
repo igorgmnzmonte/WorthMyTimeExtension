@@ -27,20 +27,22 @@ async function syncWait() {
   chrome.action.setTitle({ title: ready ? `WorthMyTime: ${ready} ${ready === 1 ? 'compra pronta' : 'compras prontas'} para decidir` : 'WorthMyTime' });
 }
 
-chrome.alarms.onAlarm.addListener(async (alarm) => {
+/** Avisa que um item da espera completou 72 horas (chamada pelo alarme). */
+async function notifyReady(alarm) {
   if (!alarm.name.startsWith('wait:')) return;
   const id = alarm.name.slice(5);
   const [{ items }, profile] = await Promise.all([WMT.loadWait(), WMT.loadProfile()]);
   const item = items.find((x) => x.id === id);
   if (item) {
     const cost = item.price && WMT.hourly(profile) ? `: ${WMT.formatLong(WMT.workHours(item.price, profile), profile)} de trabalho` : '';
-    chrome.notifications.create(alarm.name, {
-      type: 'basic', iconUrl: 'icons/icon128.png', title: '72 horas depois',
+    await chrome.notifications.create(alarm.name, {
+      type: 'basic', iconUrl: chrome.runtime.getURL('icons/icon128.png'), title: '72 horas depois',
       message: `Ainda quer "${item.name}"${cost}? Decida no WorthMyTime.`, priority: 1
     });
   }
-  syncWait();
-});
+  await syncWait();
+}
+chrome.alarms.onAlarm.addListener((alarm) => { notifyReady(alarm).catch(console.error); });
 
 chrome.notifications.onClicked.addListener(async (nid) => {
   const { items } = await WMT.loadWait();
@@ -59,12 +61,12 @@ const MENU_ID = 'wmt-cost';
 
 async function injectInto(tabId) {
   try {
-    await chrome.scripting.insertCSS({ target: { tabId }, files: ['scripts/content.css'] });
+    // os scripts têm guarda contra dupla injeção; o estilo vive nos shadow roots, sem CSS na página
     await chrome.scripting.executeScript({ target: { tabId }, files: CONTENT_JS });
-    // dá um tempo para a leitura e conta o que apareceu, para o popup dizer se achou o preço
+    // dá um tempo para a leitura e conta o que apareceu (inclusive dentro de shadow roots da loja)
     const [res] = await chrome.scripting.executeScript({
       target: { tabId },
-      func: () => new Promise((r) => setTimeout(() => r(document.querySelectorAll('wmt-time').length), 700))
+      func: () => new Promise((r) => setTimeout(() => r(globalThis.__wmtContent?.count?.() ?? document.querySelectorAll('wmt-time').length), 700))
     });
     return { ok: true, found: res?.result || 0 };
   } catch (e) {
@@ -72,8 +74,20 @@ async function injectInto(tabId) {
   }
 }
 
+/** O menu de contexto: lê a aba e, quando nada aparece, diz por quê numa notificação. Devolve a mensagem (ou null). */
+async function readFromMenu(tab) {
+  let host = '';
+  try { host = new URL(tab.url || '').hostname; } catch { /* sem endereço: segue */ }
+  const block = WMT.readPageBlock(await WMT.loadProfile(), host);
+  const msg = WMT.readPageMessage(block, block ? null : await injectInto(tab.id));
+  if (msg) {
+    await chrome.notifications.create('wmt-menu', { type: 'basic', iconUrl: chrome.runtime.getURL('icons/icon128.png'), title: 'WorthMyTime', message: msg, priority: 0 });
+  }
+  return msg;
+}
+
 chrome.contextMenus.onClicked.addListener((info, tab) => {
-  if (info.menuItemId === MENU_ID && tab?.id != null) injectInto(tab.id);
+  if (info.menuItemId === MENU_ID && tab?.id != null) readFromMenu(tab).catch(console.error);
 });
 
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
@@ -91,8 +105,7 @@ async function syncAnyStore() {
   if (on && !reg.length) {
     await chrome.scripting.registerContentScripts([{
       id: ANY_ID, matches: ['https://*/*'], excludeMatches: KNOWN, runAt: 'document_idle', persistAcrossSessions: true,
-      js: ['scripts/shared.js', 'scripts/core.js', 'scripts/storage.js', 'scripts/sites.js', 'scripts/content.js'],
-      css: ['scripts/content.css']
+      js: CONTENT_JS
     }]);
   } else if (!on && reg.length) {
     await chrome.scripting.unregisterContentScripts({ ids: [ANY_ID] });

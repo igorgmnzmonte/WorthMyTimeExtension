@@ -8,7 +8,8 @@
   'use strict';
   // o menu de contexto e o botão do popup podem injetar este arquivo numa aba que já o tem
   if (globalThis.__wmtContent) return;
-  globalThis.__wmtContent = true;
+  // count(): quantas etiquetas estão na página, inclusive em shadow roots da loja (o service worker pergunta)
+  globalThis.__wmtContent = { count: () => { prune(); return badges.size; } };
 
   const WMT = globalThis.WMT;
   const known = WMT.siteFor(location.hostname);
@@ -175,6 +176,8 @@
     if (!known || !WMT.isListingPage(location.hostname, location.pathname, location.search)) return;
     healthTimer = setTimeout(async () => {
       if (!active()) return;
+      // busca sem nenhum resultado não é loja quebrada: só conta o zero se a página mostra algum preço em reais
+      if (!badges.size && !/R\$\s*\d/.test(document.body?.innerText || '')) return;
       const { health } = await chrome.storage.local.get('health');
       const next = WMT.recordScan(health || {}, location.hostname, badges.size, Date.now());
       await chrome.storage.local.set({ health: next });

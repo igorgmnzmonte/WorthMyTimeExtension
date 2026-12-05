@@ -139,6 +139,10 @@
     if (!box) {
       box = document.createElement('div');
       box.className = 'wmt-float';
+      // estilo inline com !important: não depende de CSS injetado e a loja não o sobrescreve
+      const css = { all: 'initial', position: 'fixed', right: '16px', bottom: '16px', 'z-index': '2147483646',
+        display: 'block', filter: 'drop-shadow(0 6px 16px rgba(6, 40, 46, .25))' };
+      for (const [k, v] of Object.entries(css)) box.style.setProperty(k, v, 'important');
       document.body.appendChild(box);
     }
     return box;

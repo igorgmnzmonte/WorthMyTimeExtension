@@ -129,7 +129,9 @@
     const bar = el('div', 'strip');
     bar.setAttribute('role', 'region');
     bar.setAttribute('aria-label', 'WorthMyTime');
+    // a faixa não pega o foco: o texto é anunciado por leitores de tela como status
     const msg = costLine(total, profile);
+    msg.setAttribute('role', 'status');
     const waitBtn = el('button', 'wait', 'Esperar 72 horas'), closeBtn = el('button', 'close', '×');
     waitBtn.type = closeBtn.type = 'button';
     closeBtn.setAttribute('aria-label', 'Fechar o aviso');
@@ -162,6 +164,8 @@
     if (!WMT.isCheckout(location.hostname, location.pathname)) { close(); return; }
     setTimeout(show, SETTLE_MS);
   }
+  // desligar a extensão ou a pausa (ou trocar a moeda) com o aviso aberto fecha o aviso
+  WMT.onProfileChange((p) => { if (panel && WMT.cartAlertLevel(1, p) === 'none') close(); });
   if (globalThis.navigation) navigation.addEventListener('currententrychange', check);
   window.addEventListener('popstate', check);
   check();

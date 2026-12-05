@@ -36,9 +36,6 @@
         "scripts/pause.js",
         "scripts/product.js"
       ],
-      "css": [
-        "scripts/content.css"
-      ],
       "run_at": "document_idle"
     },
     {

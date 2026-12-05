@@ -192,3 +192,31 @@ test('revisão: boas-vindas na instalação e na atualização de quem ainda nã
   assert.equal(WMT.needsWelcome('update', base), false);
   assert.equal(WMT.needsWelcome('chrome_update', WMT.normalize({ salary: 0 })), false);
 });
+
+// ---------------------------------------------------------------- pequenos acertos da revisão
+test('lojas conhecidas pelo endereço', () => {
+  assert.equal(WMT.isKnownStore('www.amazon.com.br'), true);
+  assert.equal(WMT.isKnownStore('produto.mercadolivre.com.br'), true);
+  assert.equal(WMT.isKnownStore('shopee.com.br'), true);
+  assert.equal(WMT.isKnownStore('pt.aliexpress.com'), true);
+  assert.equal(WMT.isKnownStore('loja.exemplo.com.br'), false);
+  assert.equal(WMT.isKnownStore('amazon.com.br.golpe.com'), false);
+  assert.equal(WMT.isKnownStore(''), false);
+});
+
+test('ler a página: diz por que nada aparece antes de tentar', () => {
+  assert.equal(WMT.readPageBlock(WMT.normalize({ salary: 0 }), 'loja.exemplo.com.br'), 'salary');
+  assert.equal(WMT.readPageBlock({ ...base, enabled: false }, 'loja.exemplo.com.br'), 'off');
+  assert.equal(WMT.readPageBlock({ ...base, currency: 'USD' }, 'www.amazon.com.br'), 'currency');
+  assert.equal(WMT.readPageBlock({ ...base, currency: 'USD' }, 'shop.example.com'), null);
+  assert.equal(WMT.readPageBlock(base, 'www.amazon.com.br'), null);
+});
+
+test('ler a página: mensagem para cada resultado', () => {
+  assert.match(WMT.readPageMessage('off', null), /desligada/);
+  assert.match(WMT.readPageMessage('currency', null), /reais/);
+  assert.match(WMT.readPageMessage('salary', null), /salário/);
+  assert.match(WMT.readPageMessage(null, { ok: false }), /não pode ser lida/);
+  assert.match(WMT.readPageMessage(null, { ok: true, found: 0 }), /não publica um preço/);
+  assert.equal(WMT.readPageMessage(null, { ok: true, found: 2 }), null);
+});
